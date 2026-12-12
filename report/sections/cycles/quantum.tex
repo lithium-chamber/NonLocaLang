@@ -1,0 +1,57 @@
+\subsection{A quantum separation with one split Bell pair}\label{sec:cycle-quantum}
+
+The relay can act by an ordinary tensor permutation. The given route
+and local question alphabets need no additional information. In particular,
+a laboratory can choose its readout according to the incoming sender but
+cannot condition it on the destination of its own sent port.
+
+\begin{proposition}
+For $0\le r$ with $r^4+r^2\le1$, three independent quantum preparations
+realize $P_{(1-r^2)/2}$. For $r=39/50$ each route succeeds with probability
+$4021/5000$, strictly above the best uniform-route classical average of
+$4/5$, even allowing a shared classical selector.
+\end{proposition}
+\begin{proof}
+Alice prepares $\ket{\Phi^+}$ on her kept and sent qubits. Bob and
+Charlie each prepare a classical copy of an independent fair bit, with
+density $(\ket{00}\bra{00}+\ket{11}\bra{11})/2$ across their two ports.
+Write these bits as $b_B,b_C$ and put $b_A=0$. A fixed receiver returns
+bit zero. Each moving receiver $i$ with incoming sender $j$ multiplies
+its raw sign by $(-1)^{b_i+b_j}$. A sign $+1$ denotes bit zero.
+
+The raw sign observables, with the receiver first, are
+\[
+\begin{array}{c|ccc}
+ & A & B & C\\ \hline
+ A & - & Z & X\\
+ B & -r^2 Z-r X & - & rI\\
+ C & r Z-r^2 X & -rI & -
+\end{array}
+\]
+Alice measures her kept qubit. When the sender is Alice the indicated
+operator acts on the received qubit. Scalar observables use only local
+randomness. Each observable $O$ has effects $(I\pm O)/2$. The two
+nontrivial linear combinations have square $(r^4+r^2)I$, ensuring
+positivity. Each required mask bit is local or carried by the incoming
+port. All preparations are fixed before routing.
+
+The masks cancel around each cycle. On $\ket{\Phi^+}$ the $XX$ and $ZZ$
+correlations are one and the cross terms vanish. Each transposition
+therefore has sign product of mean $-r^2$. On $A\to B\to C\to A$ the
+Bell correlation is $-r$ and the remaining mean is $-r$. In reverse the
+two factors are both $r$. Thus each three-cycle has product mean $r^2$.
+
+The masks form a uniform even string on each moving cycle. On a pair
+there is a common fair flip. On a triangle the two independent bits map
+bijectively to the four even masks. They are independent of the raw signs.
+This proves the full conditional law, including all idle outputs. For the
+given rational $r$, the error is $979/5000$, and the sum of the five
+errors is $979/1000<1$. Proposition~\ref{prop:five-xor} excludes every
+classical joint strategy.
+\end{proof}
+
+The comparison concerns a fixed family of output laws and a uniform-route
+score. It neither determines the unrestricted quantum optimum nor separates
+fermionic from ordinary tensor routing. The explicit preparation is sufficient
+for this advantage. The masks alone, which work classically, cannot supply
+the required correlations.
