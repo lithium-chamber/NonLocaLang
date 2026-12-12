@@ -7,11 +7,12 @@ from statistics import median
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
+from nonlocalgames.claims import VerificationBudget
 from nonlocalgames.core.identity import canonical_json
 from nonlocalgames.discovery import canonicalize_xor3, representative_evidence, xor3_game
 from nonlocalgames.discovery.provenance import runtime_provenance
 from nonlocalgames.discovery.weighted_run import replay_weighted_chsh, run_weighted_chsh
-from nonlocalgames.discovery.xor3_corpus import _checked_member
+from nonlocalgames.discovery.xor3_corpus import _replay_member
 
 
 def digest(data):
@@ -39,8 +40,9 @@ def measure(masks, representatives):
         for k in range(saved["recorded"]):
             data = json.loads((path / "members" / f"{k}.json").read_bytes())
             science.append([data["assessment"], [a["artifact_id"] for a in data["evidence"]]])
+    budget = VerificationBudget()
     start_xor = perf_counter()
-    members = [_checked_member(mask, representatives) for mask in masks]
+    members = [_replay_member(mask, representatives, budget)[0] for mask in masks]
     elapsed_xor = perf_counter() - start_xor
     return ({"generate_grid": generated-start, "replay_grid": finished-generated,
              "verify_xor3_slice": elapsed_xor},
