@@ -1,0 +1,72 @@
+\paragraph{Allowing varying AC bias.}
+The following bound uses independence of the two separable sources.
+No assumption of a fixed angle is required.
+
+\begin{proposition}\label{prop:one-source-ceiling}
+If at most one origin is entangled, at least one of the five route biases
+is strictly below $737/1000$.
+\end{proposition}
+\begin{proof}
+Use the conditional vectors above and set
+$\alpha=\arccos a$, $\beta=\arccos d$. The angular lengths of the two
+outer edges of the path sum to at least
+$|\alpha-\arccos(-\sigma d)|$ by the triangle inequality.
+The mean of their cosines is therefore bounded by
+\[
+ H=\begin{cases}
+ \sin((\alpha+\beta)/2),&\sigma=1,\\
+ \cos((\alpha-\beta)/2),&\sigma=-1.
+ \end{cases}
+\]
+Indeed the mean is at most the cosine of half the lower bound on the
+sum, by the same averaging argument for two angles.
+
+Set $t=0.737$ and
+\[
+ G(a)=(-237-476a-447a^2+361a^3+605a^4)/1000.
+\]
+The following bounds use exact terminating decimals.
+\begin{align*}
+ G(a)&\le-0.05-0.1a,\\
+ H&\le 0.6775+0.449\,\mathbf{1}_{\{\sigma=-1\}}
+             +G(a)(d-t)+G(d)(a-t).
+\end{align*}
+If all biases were at least $t$, then $\mathbb E a,\mathbb E d\ge t$,
+so $\mathbb E G(a)$ and $\mathbb E G(d)$ would be negative.
+Independence makes the last two terms nonpositive in expectation.
+Also $\Pr[\sigma=-1]\le(1-t)/2$. The average of the two triangle biases
+would be at most $0.6775+0.449(1-t)/2=0.7365435<t$, a contradiction.
+
+\paragraph{Integer coefficient check.}
+Substitute $\tan(\alpha/4)=N/D$ on each of 32 equal subintervals of
+$[0,1]$, with $N=i+(i+1)X$, $D=32(1+X)$, $0\le i<32$, $X\ge0$.
+Write $R=D^2+N^2$. The half-angle cosine and sine are
+$(D^2-N^2)/R$ and $2ND/R$. Thus the five functions
+\[
+ R^8\big(1,\ a,\ 1000 G(a),\ \cos(\alpha/2),\ \sin(\alpha/2)\big)
+\]
+are polynomials of degree at most 16. Collect one row $(W,A,G_0,C,S)$
+per power per interval. All 544 rows have $W>0$ and
+$-50W-100A-G_0>0$. Put $U=1000A-737W$. For each pair of rows, the
+second denoted by primes, compute
+\[
+ L=1355000WW'+2(G_0 U'+G'_0 U).
+\]
+The integer check gives
+\[
+ L>2000000(SC'+CS'),\qquad
+ L+898000WW'>2000000(CC'+SS').
+\]
+There are $544\cdot545/2=148240$ unordered pairs with repetition.
+These are exactly the coefficient tests for the two possible slacks
+after multiplying by $2000000 R^8(R')^8$. Symmetry covers the other
+order. Nonnegative variables and continuity at the interval endpoints
+prove the two bounds. The checker is in
+\texttt{protocols/cycle\_upper.py}.
+\end{proof}
+
+The best worst-route success in this resource class is therefore at least
+$0.866994796175$ and at most $0.8685$. The strict inequality for individual
+strategies does not by itself settle supremum attainment. The proof does
+not cover two entangled origins, a shared selector across origins or
+unrestricted fermionic operations.

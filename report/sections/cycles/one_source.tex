@@ -1,0 +1,117 @@
+\subsection{One entangled origin and two separable origins}
+\label{sec:single-origin}
+
+Use the signed bias $2\Pr[\text{pass}]-1$ of each route. The three
+transpositions thus have the opposite sign from their raw products.
+We allow arbitrary finite ordinary tensor sources with at most one
+entangled kept-sent pair. This model includes the previous construction.
+The question of maximizing the minimum of five biases differs from
+maximizing their average.
+
+\paragraph{Conditioning on separable preparations.}
+By relabelling, the potentially entangled origin is Alice. Decompose the
+other two source states into mixtures of product states on their kept and
+sent ports. Let $b,c$ denote the independent mixture labels. Conditioned
+on them, tracing out the product factors leaves binary measurements on
+Alice's kept or sent system. The table indexes both families by the
+neighbor interacting with Alice.
+\[
+\begin{array}{lcc}
+ \toprule
+ \text{Neighbor} & \text{B} & \text{C}\\ \midrule
+ \text{A receives from neighbor, kept observable} & x_b & y_c\\
+ \text{Neighbor receives from A, negated observable} & u_b & v_c\\
+ \bottomrule
+\end{array}
+\]
+Each symbol denotes a real unit vector. To construct the vectors, apply
+the corresponding Hermitian contraction to a common purification of
+Alice's state, take the real inner product, and pad each vector to unit
+length along a separate orthogonal direction. This preserves all
+kept-versus-sent inner products, which give the signed correlations.
+In particular $a=x_b\cdot u_b$ and $d=y_c\cdot v_c$ are independent
+random variables, with means equal to the AB and AC biases.
+
+Let $g,h$ be the raw signs when B receives C's port and C receives B's
+port, respectively. At fixed $b,c$ these two signs have a product law in
+the BC route. We may sample them together independently of Alice's state,
+using that same conditional law in the calculations of both triangles.
+Indeed, the one such readout in each triangle acts on factors independent
+of the measurements on Alice's source after conditioning. Put $\sigma=-gh$.
+The remaining three biases are the expectations of
+\[
+ \sigma,\qquad -g\,x_b\cdot v_c,\qquad -h\,y_c\cdot u_b .
+\]
+The conditional signs can depend on both labels. Independence of $a,d$
+does not imply independence of either one from $\sigma$.
+
+\paragraph{A three-edge path.}
+The three edges joining $-g v_c,x_b,u_b,-h y_c$ have inner products
+equal to the two triangle contributions and the AB contribution.
+For endpoint inner product $z$ their mean is at most
+$f(z)=\cos(\arccos(z)/3)$. Indeed their angular lengths sum to at least
+the endpoint distance. Reducing lengths until equality cannot decrease
+the cosine sum. Their sum is now at most $\pi$, so replacing any two
+lengths by their average cannot decrease that sum either, by the
+cosine addition formula. Equal thirds on a great circle attain the bound.
+
+\begin{proposition}
+The optimal uniform-route average success with at most one entangled
+origin is $(3+\sqrt{2})/5$.
+\end{proposition}
+\begin{proof}
+Conditioned on $\sigma=-1$, the sum of the five bias contributions is
+at most three. For $\sigma=1$ the sum is at most $1+d+3f(-d)$.
+Write $\theta=\arccos(-d)/3$. Then
+$-\cos(3\theta)+3\cos\theta\le2\sqrt2$ for $0\le\theta\le\pi/3$,
+with equality at $\theta=\pi/4$. Use a Bell pair, $g=-1,h=1$ and
+$y=Z,\ v=(Z+X)/\sqrt2,\ x=X,\ u=(X-Z)/\sqrt2$. Here a real direction
+in the $Z,X$ plane denotes the corresponding Pauli observable.
+The pair BC has bias one and every other route has bias $1/\sqrt2$.
+Independent parity masks preserve these biases.
+\end{proof}
+
+\paragraph{The constant-AC case.}
+Suppose the conditional AC bias $d$ is constant in a product-state
+decomposition as above. For a proposed positive lower bound $t$ on all
+five biases, both $d$ and $w=\mathbb E\sigma$ are at least $t$.
+The path bound gives
+\[
+ t\le F(d,w)=\tfrac{1+w}{2}f(-d)+\tfrac{1-w}{2}f(d)
+ \le F(t,t).
+\]
+For the second inequality write $h_0=\pi/6-\arccos(d)/3$. Then
+$2F(d,w)=\sqrt3\cos h_0-w\sin h_0$, nonincreasing in both arguments
+on $[0,1]^2$. Thus $t=F(t,t)$ has a unique root $t_*$ in $(0,1)$.
+Rational bisection on the increasing branch $1/2\le f(z)\le1$ of
+$4f(z)^3-3f(z)=z$ gives
+\[
+ 0.73398959235<t_*<0.73398959236 .
+\]
+
+Bob can copy an extra classical sign $\sigma$ into both ports with
+$\Pr[\sigma=1]=(1+t_*)/2$. Use $g=-1,h=\sigma$ and choose $v,y$ at
+angle $\arccos t_*$. Bob's sign is available at both readouts indexed
+by $b$, so $x_b,u_b$ can divide the arc from $v$ to $-\sigma y$ in
+equal thirds. With a Bell pair all three path contributions are then
+$f(-\sigma t_*)$. Averaging gives $t_*$ on every route. This proves
+optimality under the constant-AC premise. The other two origins use only
+classical copies. The masks of the preceding construction are independent
+of the flag, giving the full symmetric target.
+
+The exact rational evaluator uses contractions. For a requested rational
+$t$ take $y=Z$, $v=tZ+sX$ with $t^2+s^2\le1$. In the basis
+$(-\sigma Z,X)$ choose $x_b=(u,x)$ and $u_b=(c,z)$ with
+\[
+ x=(c+\sigma tu)/s,\qquad z=c(1-u)/x.
+\]
+These give the three equal inner products $c$ exactly. To propose the
+two values of $c$, approximate $f(-\sigma t)$ from below by dyadics
+$k_\sigma$, and let $\lambda$ be $t$ divided by their mean under
+$\Pr[\sigma=1]=(1+t)/2$. Use $c=\lambda k_\sigma$ and
+$u=\lambda(2k_\sigma^2-1)$, with $s$ rounded down from $\sqrt{1-t^2}$.
+The checker requires both vector norms to be at most one. At 64 binary
+places this works for $11/15$ and $0.73398959235$. The latter achieves
+success $0.866994796175$ on every route.
+
+\input{sections/cycles/ceiling}

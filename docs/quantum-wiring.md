@@ -106,3 +106,71 @@ The returned `WiringTarget` is the same rational data type used by the
 classical tests. Its probabilities alone carry no claim about their origin.
 The ordinary tensor contraction never inserts the graded exchange signs of
 the [fermionic reference](fermion-reference.md).
+
+## A stronger strategy with a copied flag
+
+Let the bias on a route be twice its probability of passing minus one.
+One extra classical flag in Bob's prepared pair lets the three laboratories
+balance all five biases. The flag travels on the same two ports as Bob's
+mask bit. Every site still uses one fixed measurement per incoming sender.
+No site receives the global route. The required kept and sent dimensions
+are (2, 4, 2) in lab order, with only Alice's preparation entangled.
+
+```python
+from fractions import Fraction as F
+from nonlocalgames.protocols.cycle_flagged import flagged_cycle_strategy, fixed_pair_bracket
+from nonlocalgames.protocols.cycle_parity import cycle_parity_target
+from nonlocalgames.protocols.cycle_upper import check_one_entangled_origin, one_entangled_ceiling
+from nonlocalgames.protocols.parity_search import find_wiring_parity
+
+plain = flagged_cycle_strategy().evaluate()
+assert plain == cycle_parity_target(F(2, 15))
+assert find_wiring_parity(plain).total_error == F(2, 3)
+
+lo, hi = fixed_pair_bracket()
+sharp = flagged_cycle_strategy(lo).evaluate()
+assert sharp == cycle_parity_target((1-lo)/2)
+assert one_entangled_ceiling() == F(737, 1000)
+assert check_one_entangled_origin(sharp)["truth"] == "unknown"
+```
+
+The default gives success 13/15 on each route. The second achieves
+**0.866994796175** on all five. The generator uses dyadic approximations
+to propose rational contractions, then solves for the remaining coordinates
+so that the biases agree exactly. The precision controls proposal generation.
+An unsuccessful proposal gives no impossibility certificate.
+
+### Which optimum?
+
+The following bounds concern finite ordinary tensor strategies with
+independent sources and **at most one entangled kept-sent pair**. The other
+two pairs may be arbitrary separable states.
+
+| Objective | Result |
+|---|---|
+| Average success over uniformly chosen routes | Exact optimum $(3+\sqrt{2})/5$ |
+| Minimum success across the five routes | At least 0.866994796175 is attainable. Every strategy scores below 0.8685 on some route. |
+| Minimum success when one specified conditional pair bias is constant | Exact optimum lies strictly between 0.866994796175 and 0.86699479618. |
+
+For the last row label the potentially entangled origin A. Condition on a
+product-state decomposition of the two other sources. The extra premise
+is that the signed AC correlation is constant across the labels of source C.
+The flagged strategy satisfies it. The [three-edge argument](../report/sections/cycles/one_source.tex)
+gives the optimum in terms of a scalar root and shows why maximizing
+the uniform average gives a different strategy.
+
+The [general one-entangled-origin bound](../report/sections/cycles/ceiling.tex)
+allows the AC correlation to vary. It reduces the two triangle scores to
+a pair of trigonometric inequalities and exploits independence of the
+two conditional pair biases. The integer checker verifies both inequalities
+on the entire domain by positive coefficients on a rational subdivision.
+It checks 148,240 coefficient pairs for each sign case. The analytic
+conditioning argument is part of the proof. The [independent polynomial
+tests](../tests/protocols/test_cycle_upper.py) verify the substitutions by
+exact interpolation.
+
+A target with all five signed biases at least 737/1000 would therefore
+require more than one entangled origin **if** it is realizable under the
+stated ordinary tensor resource. The bound alone cannot establish any
+realization. External shared randomness, access to the complete route or
+a different carrier algebra would change the model.
