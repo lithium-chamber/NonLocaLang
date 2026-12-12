@@ -19,6 +19,7 @@ gap definitions for each case. The verifier and claim CLI use the existing
 schemas and default budgets; a saved receipt is not an input proof.
 These standalone bundles are not run directories for
 [`weighted-chsh search`](weighted-chsh.md#searching-across-archived-grids).
+The [evidence catalog](catalog.md) can search both formats together.
 
 ```sh
 python scripts/coupled_tilted_fixtures.py output/coupled-tilted

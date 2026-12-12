@@ -37,8 +37,11 @@ binds the template and solver-state policy to each run. The
 covers weighted CHSH archives: exact claim and verifier identities link
 overlapping grids without discarding proof origins, numerical observations,
 unresolved members, or missing suffixes. Each supporting fact points back to
-the raw member and checker records. Other experiment families need their own
-admission and replay rules before they can share such a ledger.
+the raw member and checker records. The [finite-game catalog](catalog.md)
+joins these observations with standalone claim bundles and fully replayed
+XOR3 corpora. Complementary proofs of the same claim can be submitted
+together for fresh verification. Other families need explicit admission
+and replay rules before they can participate.
 
 The [dimension-bounded threshold rule](claims.md#dimension-bounded-thresholds) uses an attained finite-dimensional score
 when the verified witness fits every dimension bound and satisfies all other target

@@ -68,6 +68,7 @@ probabilities and payoffs require explicit conversion, so rounding is never hidd
 | [Checked relabellings](docs/equivalence.md) | Local/party bijections with resource and witness transport | Exact inverse/composition; fresh checks of supported transported evidence |
 | [Uniform 3×3 XOR corpus](docs/xor3.md) | Exhaustive local relabelling orbits and strict quantum advantages | Fresh evidence replay on all 512 verifiers |
 | [Resumable weighted CHSH discovery](docs/weighted-chsh.md) | Rational parameter grid with optional numerical screening | Exact member certificates, saved progress, independent proof replay |
+| [Evidence catalog](docs/catalog.md) | Standalone Bell claims, weighted CHSH grids and XOR3 corpora | Cross-source search, raw proof retrieval and optional joint verification |
 | [Six-mode fermionic reference](docs/fermion-reference.md) | Graded routing and parity-preserving measurements across five hidden wirings | Exact algebraic target comparison and independent detector checks |
 | [Hidden classical wirings](docs/wiring.md) | Independent kept/sent preparations and one shared response strategy across routes | Exact constructive compatibility and local marginal contradictions |
 | [Split-Bell preparation controls](docs/split-bell-preparations.md) | Two provers receive a hidden Bell input and an auxiliary pair | Exact transcripts and case-by-case checks of resource independence |

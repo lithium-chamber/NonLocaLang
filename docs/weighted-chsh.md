@@ -129,6 +129,7 @@ gap claim. An arbitrary Bell game, a standalone claim with evidence envelopes,
 or a trusted protocol replay is not such an archive. For a standalone game,
 claim definition and evidence array, use `nonlocalgames claim` instead, as in
 the [coupled tilted Bell fixtures](coupled-tilted.md#replay-without-solving-an-lp-or-sdp).
+For a joint query across these formats, use the [evidence catalog](catalog.md).
 
 Filters are exact and combine by intersection:
 
