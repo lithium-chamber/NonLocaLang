@@ -79,6 +79,7 @@ the receipt records provenance and cannot establish a claim by itself.
 | `quantum_strategy` | Permute exact state factors and POVMs, then verify a fresh Born-score certificate |
 | `xor_primal` | Apply signed party/question permutation to both Gram axes and recheck attained score |
 | `xor_dual` | Permute party/question diagonal entries and recheck exact PSD on the target |
+| `binary_sos` | Substitute signed generators in every ordered word and recheck the polynomial identity |
 | `nonsignalling_lp`, `numerical_hint` | Explicitly unsupported |
 
 For XOR duals, binary answer flips conjugate the Gram cost by a diagonal sign
@@ -88,6 +89,28 @@ arbitrary input relabellings do not merely permute those rows. Spiral certificat
 likewise have orientation-dependent copy/row conventions. Neither format is
 transported by editing a fingerprint. Restricted-resource witness transport is
 available, but proof admission retains its documented standard-resource scope.
+
+For [binary sum-of-squares evidence](binary-sos.md), each new party and
+question identifies one old generator. Invert this correspondence to replace
+the old generators in each factor. An answer flip contributes a minus sign
+per occurrence. Two flips in a word cancel. Terms keep their order, including
+products of distinct questions on the same side. This preserves the factor
+weights and upper bound. A change in coefficient length, letter indices or
+the order of score accumulation can affect whether the target fits a budget.
+
+```python
+from nonlocalgames.certificates.coupled_tilted import coupled_tilted_game, coupled_tilted_upper
+from nonlocalgames.claims import verify_artifact
+from nonlocalgames.equivalence import Relabelling, relabel_evidence, relabel_game
+
+game = coupled_tilted_game("999/1000")
+proof = coupled_tilted_upper("999/1000")
+r = Relabelling(game.scenario, party_permutation=(1, 0))
+target = relabel_game(game, r)
+fresh = relabel_evidence(game, proof, r).artifact
+assert verify_artifact(target, fresh).upper == verify_artifact(game, proof).upper
+assert relabel_evidence(target, fresh, r.inverse()).artifact == proof
+```
 
 ## Budgets and identity
 

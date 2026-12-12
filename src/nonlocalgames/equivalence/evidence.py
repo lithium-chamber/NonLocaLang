@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass
 
 from ..claims import EvidenceArtifact, EvidenceKind, VerificationBudget, make_evidence, verify_artifact
 from ..core.game import Game
-from ..core.identity import canonical_json
+from ..core.identity import canonical_json, verifier_id
 from ..core.scalar_wire import parse_rational, scalar_string
 from .finite import _matching, _table_budget, relabel_deterministic_strategy, relabel_game
 from .maps import Relabelling
@@ -60,15 +60,38 @@ def _quantum_payload(game, target, artifact, relabelling, budget):
                                      max_bytes=budget.max_artifact_bytes).witness
 
 
+def _binary_labels(relabelling):
+    """Source letter, target letter and observable sign in target node order."""
+    for i, old_party in enumerate(relabelling.party_permutation):
+        for x, old_question in enumerate(relabelling.input_maps[i]):
+            # A new answer 0 mapped to old answer 1 negates the observable.
+            yield (old_party, old_question), (i, x), 1 - 2*relabelling.output_maps[i][x][0]
+
+
+def _sos_payload(target, artifact, relabelling, budget):
+    substitutions = {old: (new, sign) for old, new, sign in _binary_labels(relabelling)}
+    payload = artifact.payload  # detached copy of the verified input
+    payload["game_id"] = verifier_id(target)
+    for square in payload["squares"]:
+        for term in square["terms"]:
+            sign = 1
+            for letter in term["word"]:
+                new, factor = substitutions[tuple(letter)]
+                letter[:] = new
+                sign *= factor
+            if sign < 0:
+                value = parse_rational(term["coefficient"], canonical=True,
+                                       max_bits=budget.max_wire_scalar_bits,
+                                       max_chars=budget.max_wire_scalar_chars)
+                term["coefficient"] = scalar_string(-value)
+    return payload
+
+
 def _xor_payload(target, artifact, relabelling, budget):
     from ..certificates.xor import verify_xor_dual
     from ..certificates.xor_primal import verify_xor_gram
     offsets = (0, relabelling.source.input_sizes[0])
-    # A new answer 0 mapped to old answer 1 negates its dichotomic observable.
-    nodes = tuple((offsets[old_party]+old_question, 1-2*answer_map[0])
-                  for old_party, questions, answers in zip(relabelling.party_permutation,
-                                                           relabelling.input_maps, relabelling.output_maps)
-                  for old_question, answer_map in zip(questions, answers))
+    nodes = tuple((offsets[party]+x, sign) for (party, x), _, sign in _binary_labels(relabelling))
     limits = dict(max_matrix_size=budget.max_matrix_size, max_scalar_bits=budget.max_wire_scalar_bits,
                   max_scalar_chars=budget.max_wire_scalar_chars)
     if artifact.kind == EvidenceKind.XOR_DUAL:
@@ -86,7 +109,7 @@ def relabel_evidence(game, artifact, relabelling, *, budget=None, max_entries=1_
     """Recheck a source, construct its transported witness, then recheck a new artifact.
 
     Local enumeration is explicitly replayed on both verifiers. No optimizer is
-    called for deterministic, exact quantum, or XOR primal/dual transport. NS equality
+    called for deterministic, exact quantum, binary SOS or XOR primal/dual transport. NS equality
     duals and opaque numerical hints are unsupported; no fingerprint-only rewrite
     or generic proof-receipt inference is performed.
     """
@@ -98,7 +121,8 @@ def relabel_evidence(game, artifact, relabelling, *, budget=None, max_entries=1_
     if not isinstance(budget, VerificationBudget):
         raise TypeError('Expected VerificationBudget')
     supported = {EvidenceKind.LOCAL_STRATEGY, EvidenceKind.LOCAL_ENUMERATION,
-                 EvidenceKind.QUANTUM_STRATEGY, EvidenceKind.XOR_DUAL, EvidenceKind.XOR_PRIMAL}
+                 EvidenceKind.QUANTUM_STRATEGY, EvidenceKind.BINARY_SOS,
+                 EvidenceKind.XOR_DUAL, EvidenceKind.XOR_PRIMAL}
     if artifact.kind not in supported:
         raise NotImplementedError(f'Raw {artifact.kind.value} evidence transport is unsupported')
     if not isinstance(game, Game):
@@ -111,6 +135,8 @@ def relabel_evidence(game, artifact, relabelling, *, budget=None, max_entries=1_
         payload = _local_payload(game, artifact, relabelling, source_check)
     elif artifact.kind == EvidenceKind.QUANTUM_STRATEGY:
         payload = _quantum_payload(game, target, artifact, relabelling, budget)
+    elif artifact.kind == EvidenceKind.BINARY_SOS:
+        payload = _sos_payload(target, artifact, relabelling, budget)
     else:
         payload = _xor_payload(target, artifact, relabelling, budget)
     # Admission above restricts these proof kinds to standard unrestricted resources.
