@@ -1,4 +1,4 @@
-"""Generate and check rational target families for hidden classical wirings."""
+"""Generate hidden wiring targets and check classical or quantum witnesses."""
 import argparse
 import json
 from pathlib import Path
@@ -67,6 +67,27 @@ def _parity(args):
             "total_error": None if total is None else scalar_string(total), "certificate": proof}
 
 
+def _quantum(args):
+    from .protocols.quantum_wire import verify_quantum_wiring
+    from .quantum.exact import ExactBudget
+    size = args.max_file_bytes
+    options = {} if args.budget is None else _read(args.budget, size)
+    if not isinstance(options, dict):
+        raise ValueError("Exact budget must be a JSON object")
+    budget = ExactBudget(**options)
+    target = target_from_dict(_read(args.target, size), max_bytes=size,
+                              max_scalar_bits=budget.max_scalar_bits,
+                              max_total_entries=budget.max_events, max_parties=budget.max_parties)
+    parity = None
+    if args.parity is not None:
+        parity = _read(args.parity, size)
+        if not isinstance(parity, dict):
+            raise ValueError("Expected a raw wiring parity certificate object")
+    return verify_quantum_wiring(target, _read(args.strategy, size), parity=parity,
+                                 budget=budget, max_bytes=size, max_work=args.max_work,
+                                 expected_strategy_id=args.expect_strategy_id)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="nonlocalgames wiring", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -81,6 +102,19 @@ def main(argv=None):
     check.add_argument("--strategy", type=Path, help="joint preparations and shared local responses")
     check.add_argument("--max-file-bytes", type=int, default=8_000_000)
     check.add_argument("--max-work", type=int, default=10_000_000)
+    quantum = commands.add_parser(
+        "quantum", help="replay an independent tensor wiring strategy",
+        description="Compare a supplied quantum strategy with every target entry. Include "
+                    "a classical parity obstruction to check a separation on the same target.")
+    quantum.add_argument("target", type=Path, help="rational wiring target JSON")
+    quantum.add_argument("strategy", type=Path, help="exact quantum wiring strategy JSON")
+    quantum.add_argument("--parity", type=Path, metavar="PROOF", help="raw wiring parity certificate")
+    quantum.add_argument("--expect-strategy-id", help="require this exact strategy ID")
+    quantum.add_argument("--budget", type=Path, help="JSON file of ExactBudget overrides")
+    quantum.add_argument("--max-work", type=int, default=10_000_000,
+                         help="bound cycle contraction work (default: 10000000)")
+    quantum.add_argument("--max-file-bytes", type=int, default=8_000_000,
+                         help="maximum bytes per input file (default: 8000000)")
     boundary = commands.add_parser(
         "cycle-boundary", help="check the independent-source obstruction at five equal errors of 1/5")
     boundary.add_argument("target", type=Path)
@@ -102,6 +136,8 @@ def main(argv=None):
     try:
         if args.command == "example":
             record = _example(args)
+        elif args.command == "quantum":
+            record = _quantum(args)
         elif args.command == "parity":
             record = _parity(args)
             if args.proof:

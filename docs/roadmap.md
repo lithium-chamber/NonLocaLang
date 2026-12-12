@@ -133,6 +133,11 @@ biased-source witnesses. The two bounds leave a quantitative gap.
 The [exact quantum wiring evaluator](quantum-wiring.md) contracts products
 around the relay cycles. One split Bell pair and two independent fair bits
 already achieve a common error strictly below the classical parity threshold.
+An [extra flag at one classical origin](quantum-wiring.md#a-stronger-strategy-with-a-copied-flag)
+improves the worst-route success to 0.866994796175. With at most one
+entangled origin every finite strategy stays below 0.8685 on some route.
+[Joint replay](quantum-wiring-files.md) verifies the raw quantum witness
+and the classical exclusion against a single target ID.
 A [fixed six-mode reference](fermion-reference.md) evaluates the graded
 route action and algebraic measurements of the specified strategy.
 [Calibration replay](fermion-reference.md#independent-replay-of-a-saved-calibration)

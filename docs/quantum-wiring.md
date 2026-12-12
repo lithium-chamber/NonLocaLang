@@ -6,6 +6,8 @@ a density on a kept and a sent system. The initial joint preparation is
 their tensor product. After a passive permutation, the receiver's POVM
 depends only on its own question and the incoming sender. A returned port
 is measured together with its original partner.
+The [portable replay guide](quantum-wiring-files.md) includes three
+complete examples with independently checked classical exclusions.
 
 ## A quantum advantage with one entangled source
 
