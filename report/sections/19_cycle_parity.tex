@@ -1,0 +1,90 @@
+\section{Five parity tests with a hidden route}\label{sec:cycle-parity}
+
+Consider three laboratories and the five nonidentity permutations of
+their sent ports. Each receiver sees the sender and gives one bit. There
+are no other questions. The test on a three-cycle asks for even parity
+of all three bits. On a transposition it asks for odd parity of the two
+moving bits, ignoring the fixed site. Write $P_\delta$ for the following
+family of five conditional laws. The fixed site gives zero. On the moving
+cycle, draw the wrong parity with probability $\delta$, then draw a
+uniform string of that parity.
+
+Each branch alone admits independent preparations. Let each laboratory
+copy a private fair bit into both ports and let each moving receiver give
+the difference modulo two of its bits. Every even string has exactly two
+preimages. A designated moving site flips its answer to select the desired
+parity and adds an independent error of probability $\delta$. All moving
+bits are marginally fair. Thus the equal-view marginal test passes, even
+though choosing the designated site separately in each branch can require
+knowledge of the hidden route.
+
+\subsection{A joint constraint and its saturation}
+
+For an independent finite classical model let $\lambda_i$ contain the
+joint port preparation at site $i$ and independent private response coins.
+One may pre-sample one response for every possible local table address,
+so that these variables are finite even for arbitrary real probabilities.
+The three $\lambda_i$ are independent. With receiver first, the six moving
+answers have the simultaneous representation
+\[
+ u_{ij}=f_{ij}(\lambda_i,\lambda_j),\qquad i\ne j.
+\]
+The same $f_{ij}$ is used whenever $i$ receives from $j$. Permitting
+access to the whole pair of variables only enlarges the model.
+
+\begin{proposition}\label{prop:five-xor}
+The sum of the five failure probabilities is at least one. This holds
+even with an additional shared random variable. With such a variable,
+$P_{1/5}$ is attainable.
+\end{proposition}
+\begin{proof}
+Each directed bit occurs in two tests, once in a triangle and once in
+a pair. The five required parities sum to one modulo two. Hence the
+number of failures is odd on every draw, which proves the inequality
+upon averaging. The argument also applies after fixing shared randomness.
+
+For the converse choose the unique failing test uniformly before routing.
+Each test can be made the sole failure by assigning constant flips to the
+six bits. Indeed, the incidence matrix over $\mathbb F_2$ has one column
+per directed bit, joining one triangle row and one pair row. This is the
+incidence matrix of the connected graph $K_{2,3}$. Its columns span
+the even-weight vectors, since adding columns along a path toggles just
+its endpoints. Toggling the chosen test in the desired parity vector
+makes that vector even. Add the resulting constant flips to the private
+bit differences above. This produces the uniform law within parity in
+every branch. The same selector at all sites supplies the required
+mixture.
+\end{proof}
+
+In particular, the average success over uniformly chosen routes can reach
+$4/5$ even with a fixed choice of the failing test. Matching the five
+conditional laws simultaneously is a stronger demand.
+
+\begin{proposition}\label{prop:five-boundary}
+No finite independent classical preparation with the declared local
+views has all five error probabilities equal to $1/5$. In particular
+$P_{1/5}$ separates the independent resource from its external convex hull.
+\end{proposition}
+
+The proof uses independence twice. It makes every triple of supported
+atoms possible, and it converts rectangular events into products of
+masses. We give the argument and the small rational calculation separately.
+
+\input{sections/cycles/endpoint}
+
+\subsection{An independent strategy at a larger error}
+
+A joint realization of $P_{1/4}$ uses two independent fair bits $s_i,b_i$
+at each site. Both ports carry a copy. Mark the cyclic successor for $s_i=1$
+and the predecessor otherwise. Start with the differences of the $b$ bits.
+On edge $AB$ in either direction add a flip when $s_A=s_B=0$. In each
+direction opposite to $A\to B\to C\to A$, add one further flip unless the
+two endpoints mark each other. Idle sites output zero.
+
+Each pair fails exactly on a mutual mark, of probability $1/4$. The
+forward triangle fails for marks $000,001$. Mixed mark patterns have one
+mutual pair, so the reverse parity differs from the forward parity only on
+$000,111$. Thus the reverse triangle fails for $001,111$. The independent
+$b$ bits give uniformity within parity. These constructions concern the
+specified classical resource. They make no assumption of simultaneous
+outcomes for incompatible quantum measurements.

@@ -1,0 +1,125 @@
+\begin{proof}[Proof of Proposition~\ref{prop:five-boundary}]
+Discard zero-mass atoms. By Proposition~\ref{prop:five-xor} and the five
+specified rates, exactly one test fails at every triple of remaining atoms.
+Use cyclic indices $A,B,C$ and put $d=1/5$. Let $E_i$ be the bipartite
+graph of pairs of atoms at $i,i+1$ on which their transposition fails.
+Each $E_i$ has probability $d$. The two incident graphs have disjoint
+projections at every site. Otherwise an atom in both projections could
+be combined with its two neighbors, giving two failures on a supported
+triple.
+
+\paragraph{Large connected components.}
+Partition each local space into a forward part of mass $p_i$ containing
+the projection toward $i+1$, and a backward part containing the projection
+toward $i-1$. Distribute unused atoms arbitrarily. For each cyclic triple
+$i,j,k$ we have $p_i(1-p_j)\ge d$. Applying this to a minimum $p_i$ and
+to the predecessor of a maximum shows that both extrema satisfy
+$p(1-p)\ge d$. In particular $1/4\le p_i\le3/4$. The other two edges give
+\[
+ p_i(1-p_j)
+ \le (1-d/p_k)(1-d/(1-p_k))
+ = 1-\frac{d(1-d)}{p_k(1-p_k)}
+ \le \frac9{25}.
+\]
+Thus the relative density of $E_i$ in its containing rectangle exceeds
+$1/2$. If the component endpoint fractions on the two sides are
+$\alpha_l,\beta_l$, the density is at most $\sum_l\alpha_l\beta_l$.
+Include isolated vertices as components. Each side must have a fraction
+above $1/2$, and these two fractions must belong to the same component.
+Otherwise the component of the largest $\alpha_l$ would have
+$\beta_l\le1/2$ and the sum would be at most
+$\alpha_l\beta_l+(1-\alpha_l)(1-\beta_l)\le1/2$.
+For this common component the same expression is at most
+$\min(\alpha_l,\beta_l)$.
+
+Denote the chosen component's forward endpoints at $i$ by $P_i$ and its
+backward endpoints at $j$ by $Q_j$. Their unconditional masses $X_i,Y_j$
+therefore satisfy
+\[
+ X_i\ge \frac d{1-p_j},\qquad Y_j\ge \frac d{p_i}.
+\]
+In particular $X_i+Y_i\ge 8/15>1/2$. Write $z_i=1-X_i-Y_i$
+and $m_i=\min(X_i,Y_i)$.
+
+\paragraph{Which triangle fails?}
+Pick one actual edge in each chosen component. Each site now has one
+forward and one backward atom. In the resulting cube, six mixed vertices
+contain a forward-to-backward transition, hence one of the three picked
+edges. Neither triangle fails at those vertices. At the two pure vertices
+no pair can fail. Each triangle failure bit is an XOR of pair functions,
+so its XOR over the cube vanishes. The same triangle must therefore fail
+at the two pure vertices.
+
+Moving one picked edge along a path in its component preserves this
+choice. At every step one endpoint stays fixed, leaving one of the pure
+vertices unchanged. Connectivity and independent choice of the three edges
+now show that one triangle, with failure bit $T$, fails everywhere on
+both $P_A P_B P_C$ and $Q_A Q_B Q_C$. This argument does not require
+complete bipartite components.
+
+\paragraph{A rectangle estimate.}
+Fix $b\in P_B,c\in Q_C$. For any $a_+\in P_A,a_-\in Q_A$ pick a neighbor
+$b'\in Q_B$ of $a_+$ and a neighbor $c'\in P_C$ of $a_-$. On rows
+$(b,b')$ and columns $(c,c')$ the two tables of $T$ are
+\[
+ T(a_+,\cdot,\cdot)=
+ \begin{pmatrix}s_+&1\\0&0\end{pmatrix},
+ \qquad
+ T(a_-,\cdot,\cdot)=
+ \begin{pmatrix}s_-&0\\1&0\end{pmatrix}.
+\]
+The ones are pure vertices. The zeros follow from the two chosen
+adjacencies. The rectangle XOR is independent of Alice's atom since the
+terms involving Alice occur twice. Thus $s_+=s_-=s(b,c)$ for all such
+$a_+,a_-$. Conversely for any $b',c'$ in the indicated sets choose
+neighbors $a_+,a_-$. This proves the rectangle XOR equals $1\oplus s(b,c)$
+for every Alice atom, including those outside $P_A\cup Q_A$.
+
+Draw $b,b',c,c'$ independently according to their respective conditional
+laws. Put $h=\Pr[s(b,c)=1]$. The mixed block with Alice in either chosen
+set and $(b,c)\in P_B Q_C$ contributes $(X_A+Y_A)X_B Y_C h$ to $\Pr[T=1]$.
+For each outside Alice atom the four rectangle entries have sum at least
+one when $s=0$. Their conditional means therefore sum to at least $1-h$.
+Weighting the four disjoint blocks by their masses gives an additional
+contribution of at least $z_A m_B m_C(1-h)$. Together these contributions
+are at least $z_A m_B m_C$ since $X_A+Y_A\ge z_A$.
+
+The cyclic copies of the mixed block are disjoint because a mixed cyclic
+string of three signs has exactly one forward-to-backward transition.
+Each outside block has a different sole outside site. Adding the two pure
+blocks gives
+\[
+ \Pr[T=1]\ge F(X,Y)
+ = \prod_i X_i+\prod_i Y_i+\sum_i z_i m_{i-1}m_{i+1}.
+\]
+
+\paragraph{Rational interval check.}
+The expression $F$ is nondecreasing in every coordinate on the domain
+$X_i,Y_i\ge0$, $X_i+Y_i\le1$. Increasing $X_i$ gains at least as much
+in the first product as is lost in the term with $z_i$, and the other
+terms cannot decrease. The argument for $Y_i$ is identical.
+
+Cover each $p_i$ by $[a_i/24,(a_i+1)/24]$ for $a_i=6,\ldots,17$.
+Discard a box only if some $5(a_i+1)(24-a_{i+1})<24^2$.
+On each remaining box take the lower endpoints
+\[
+ x_i=\frac{24}{5(24-a_{i+1})},\qquad y_i=\frac{24}{5(a_{i-1}+1)}.
+\]
+Every feasible box gives $F(X,Y)\ge F(x,y)$. Extra infeasible boxes
+can only lower the minimum when their formal scores are included.
+The following finite check uses rational arithmetic throughout.
+\begin{verbatim}
+for a in {6,...,17}^3:
+    if any 5*(a[i]+1)*(24-a[i+1]) < 576: continue
+    form x,y as above and set m[i] = min(x[i],y[i])
+    L = product(x) + product(y)
+    for i in {0,1,2}:
+        L += (1-x[i]-y[i])*m[i-1]*m[i+1]
+    check 5*L > 1
+\end{verbatim}
+Indices are cyclic. The 366 retained boxes have minimum
+$2296944/11413325>1/5$, attained at $(10,10,10)$ and $(13,13,13)$.
+Equivalently one can clear all denominators by multiplying the scores
+by $(5\operatorname{lcm}(7,\ldots,18))^3$. This contradicts
+$\Pr[T=1]=1/5$.
+\end{proof}
