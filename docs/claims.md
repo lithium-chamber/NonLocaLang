@@ -27,10 +27,10 @@ The initial inference rules use only the unrestricted standard models:
 `local ⊆ quantum_finite ⊆ quantum_closure ⊆ quantum_commuting ⊆ nonsignalling`.
 
 A lower bound propagates toward larger sets, and an upper bound toward smaller
-sets. This implication compares suprema. A separate rule below handles finite
-quantum value claims with dimension bounds. Fixed states, source networks,
-PPT/projective restrictions, and nondefault randomness policies require other
-checked rules. Numerical hints may
+sets. This implication compares suprema. Separate rules below handle
+dimension-bounded thresholds and contracts whose linear value equals the
+local optimum. Fixed numerical states, arbitrary quantum networks and
+general PPT restrictions have no such admission rule. Numerical hints may
 retain such a restricted source context without contributing mathematical bounds.
 
 For an interval `[L,U]`, `value >= t` is proved by `L >= t` and disproved by
@@ -70,6 +70,60 @@ External `AnalysisResult` objects and externally constructed checker-output
 objects are not evidence inputs. The `Guarantee` enum validates vocabulary and
 scalar types, but an `exact` label does not establish a fact. Numerical hints
 remain hints even if their payload falsely contains `guarantee="exact"`.
+
+## Linear value reductions
+
+The following contracts have exactly the unrestricted local optimum for
+every finite linear score, including signed rewards and promises. The
+[resource propositions](../report/sections/08_resource_extensions.tex)
+give the two directions of the argument.
+
+| Contract | Why its value is at most local | How it attains the local optimum |
+|---|---|---|
+| Local responses with external randomness forbidden | A product response is local | Use one optimal deterministic response table |
+| Independent classical network | Collect the independent source draws into one hidden variable | Ignore the sources |
+| Symbolic product state across all parties | Each branch factors into local Born probabilities | Use one-dimensional systems with identity and zero effects |
+| Quantum network with a product state across parties | The same product Born rule applies after assembling the party factors | Give every source trivial factors and use deterministic local effects |
+
+External random mixtures of allowed branches preserve the linear optimum.
+Positive dimension caps and projective-only measurements allow the stated
+one-dimensional construction. A supplied numerical state, including one
+accepted by a product tolerance check, is outside the symbolic reduction.
+All dimension tuples and networks must match the game's party count.
+
+```python
+from nonlocalgames import ResourceSpec
+from nonlocalgames.claims import GapClaim, assess_gap
+from nonlocalgames.discovery import representative_evidence, xor3_game
+
+standard = ResourceSpec("quantum_finite")
+product = ResourceSpec("quantum_finite", (2, 2), state_constraint="product")
+game = xor3_game(10)
+result = assess_gap(game, GapClaim(standard, product), representative_evidence(10))
+assert result.truth == "proved"
+high, low = result.intervals
+assert high.resource == low.resource == "quantum_finite"
+assert high.value_model == "quantum_finite" and low.value_model == "local"
+assert high.lower > low.upper
+```
+
+The claim definition retains both original resource IDs. A
+`nonlocalgames.reduced_claim_assessment.v1` receipt includes
+`target_resource_ids` in claim order and one interval per target on
+completed execution. Each interval records the original resource kind,
+complete target ID, standard value model and applied rule. The evidence
+checkers still admit raw proofs in their declared standard source models.
+An entangled lower witness cannot contribute a lower bound to a product
+target simply because it fits its dimensions.
+
+For gaps the inclusion order applies to the standard value models after
+reduction. Equal value models disprove every strict positive advantage,
+even without a numerical value. The checker still rejects invalid inputs
+and quarantines conflicting bounds before applying that deduction.
+No rule here transports an arbitrary behavior, proves network membership
+or establishes a perfect-strategy property. For instance, two independent
+classical laboratories with no common source can attain any deterministic
+answer pair but cannot produce a shared fair bit on a singleton input.
 
 ## Dimension-bounded thresholds
 

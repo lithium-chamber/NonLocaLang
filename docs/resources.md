@@ -67,6 +67,9 @@ and an absolute numerical tolerance. Matrix acceptance, fixed-state equality,
 product checks, and PPT checks are numerical statements. In particular, passing a
 product-state tolerance test does not prove that the stored matrix is exactly a
 tensor product. Such a matrix does not justify an exact classical-value certificate.
+For a symbolic product restriction without numerical state data, use the
+[linear value rule](claims.md#linear-value-reductions) to replay threshold
+and strict-gap claims from raw evidence.
 
 ## PPT state restrictions and conditional optimization
 
