@@ -49,9 +49,12 @@ bounds. Their independent finite strategies attain both bounds. Joint
 catalog replay settles a strict one-millionth gap that neither standalone
 input resolves for the smaller separation.
 
-The [dimension-bounded threshold rule](claims.md#dimension-bounded-thresholds) uses an attained finite-dimensional score
-when the verified witness fits every dimension bound and satisfies all other target
-restrictions. The [linear value reductions](claims.md#linear-value-reductions)
+The [dimension-bounded threshold rule](claims.md#dimension-bounded-thresholds)
+uses an attained finite-dimensional score when the verified witness fits
+every dimension bound and satisfies the target restrictions.
+[Dimension gap checks](claims.md#dimension-bounded-gaps) compare nested caps
+and collapse a cap with at most one nontrivial party to the local value.
+The [linear value reductions](claims.md#linear-value-reductions)
 handle symbolic product states, local randomness policies and independent
 classical networks. Particular PPT contracts require their own arguments.
 The [two-round replay](interactive-replay.md) and

@@ -62,6 +62,11 @@ for the trine. Minimal dimension would require a separate argument. At $p=1$,
 for example, only diagonal pairs are sampled and deterministic opposite answers
 already achieve the trine's score one.
 
+The same three artifacts certify the [gap between two qubits and one
+nontrivial factor](claims.md#dimension-bounded-gaps) at $p=1/4$. A claim
+about the minimum required dimensions needs both attainment and an
+upper bound excluding all smaller systems under consideration.
+
 ## An asymmetric perturbation
 
 Begin with $p=1/4$ and move $1/48$ of probability from question $(0,2)$ to

@@ -136,10 +136,62 @@ finite quantum value descend to this smaller set. A larger witness that fails
 the fit test supplies no scoped lower bound. Contradictory unrestricted
 evidence still quarantines the query before applying the dimension rule.
 
+When at most one local cap exceeds one, every joint state factors across
+the parties. The Born probabilities are local, and a deterministic response
+fits even dimension one. The unrestricted **local** upper bound therefore
+applies to this cap. A single dimension-one spectator in a multipartite
+experiment need not have this effect. For instance, (1, 2, 2) still permits
+a Bell pair between the second and third parties.
+
 The dimension assessment and its interval bind the full target resource ID
 and ordered dimension tuple. The receipt schema is
-`nonlocalgames.dimension_claim_assessment.v1`. Restricted gap and
-perfect-strategy queries retain their separate admission rules.
+`nonlocalgames.dimension_claim_assessment.v1`. The same local-value reduction
+can also cover a cap that forces a product and additionally requires
+projectors, PPT cuts, an independent network or private randomness. A
+one-dimensional deterministic realization satisfies all of those restrictions.
+Such combined targets use the reduced receipt. Numerical fixed states remain
+outside the exact rule.
+
+## Dimension-bounded gaps
+
+The higher and lower resources can have the same quantum kind and still
+have different optima. For the diagonal XOR3 game at diagonal mass one
+quarter, a trine witness and exact dual give value 13/16 with two qubits.
+Keeping only one nontrivial factor gives 3/4. Thus the gap is exactly 1/16.
+
+```python
+from nonlocalgames import ResourceSpec
+from nonlocalgames.claims import GapClaim, assess_gap
+from nonlocalgames.discovery.diagonal_xor3 import diagonal_xor3_evidence, diagonal_xor3_game
+
+game = diagonal_xor3_game("1/4")
+evidence = diagonal_xor3_evidence("1/4")
+qubits = ResourceSpec("quantum_finite", (2, 2))
+single = ResourceSpec("quantum_finite", (7, 1))
+assert assess_gap(game, GapClaim(qubits, single, "1/17"), evidence).truth == "proved"
+assert assess_gap(game, GapClaim(qubits, single, "1/16"), evidence).truth == "disproved"
+```
+
+The declared cap (7, 1) permits a larger joint dimension than (2, 2).
+Its value equals the local optimum, which is why the ordered comparison
+is supported. If both caps allow multiple nontrivial factors, the higher
+cap must dominate the lower one coordinate by coordinate. The models
+(2, 4) and (4, 2) are incomparable under this rule. A standard unrestricted
+quantum or nonsignalling model can also be compared against a finite cap.
+
+The checker admits all raw artifacts once, then constructs each endpoint's
+interval independently. A point that fits only the higher cap cannot
+supply a lower score on the other side. An unrestricted upper certificate
+can descend to both. Equal effective caps or two local-equivalent endpoints
+rule out a strict advantage. Different caps alone say nothing about the
+size of a gap. Any contradictory scoped intervals quarantine the result.
+
+The `nonlocalgames.dimension_gap_assessment.v1` receipt retains the ordered
+target IDs and, for each endpoint, its original resource kind and cap,
+standard value model, rule and supporting references. When only one side
+has a cap, the other side records null dimensions unless it has its own
+restricted contract. All these deductions concern linear values.
+Perfect-strategy and self-testing questions need separate proofs.
 
 To replay a saved threshold or gap in a fresh process, use:
 
