@@ -11,6 +11,8 @@ from .quadratic_behavior import QuadraticWiringTarget
 from .quadratic_wire import target_id
 
 
+CALIBRATION_SCHEMA = "nonlocalgames.five_route_calibration.v1"
+CALIBRATION_FAMILY = "fixed_balanced_sources_and_reference_projectors_with_local_sign_swaps"
 _Triple = tuple[int, int, int]
 _CONTEXTS = tuple(ReadoutContext(receiver=i, incoming_sender=j, question=x)
                   for i, j, x in product(range(3), range(3), range(2)))
@@ -90,9 +92,9 @@ class FiveRouteCalibration:
             "first_probability": scalar_to_pair(c.first_probability),
             "second_probability": scalar_to_pair(c.second_probability)}
         return {
-            "schema": "nonlocalgames.five_route_calibration.v1",
+            "schema": CALIBRATION_SCHEMA,
             "target_id": self.target_id, "statistics": self.statistics,
-            "family": "fixed_balanced_sources_and_reference_projectors_with_local_sign_swaps",
+            "family": CALIBRATION_FAMILY,
             "compatible": self.compatible, "swap_sign_labels": views(self.swap_sign_labels),
             "conflict": conflict,
             "by_route": [{"route": list(r.route), "swap_sign_labels": views(r.swap_sign_labels)}
