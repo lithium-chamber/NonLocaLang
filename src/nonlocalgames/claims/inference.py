@@ -5,8 +5,8 @@ from ..core.identity import canonical_json, resource_id, verifier_id
 from ..core.scalar_wire import scalar_string
 from .resources import includes, linear_model
 from .admission import verify_evidence_bundle
-from .dimensions import dimension_interval, dimension_only
-from .types import (ClaimAssessment, ClaimIssue, DimensionClaimAssessment,
+from .dimensions import dimension_interval, dimension_only, gap_interval, gap_model, ordered_gap
+from .types import (ClaimAssessment, ClaimIssue, DimensionClaimAssessment, DimensionGapAssessment,
                     ExecutionStatus, GapClaim, ReducedClaimAssessment, ReducedInterval,
                     TruthStatus, ValueClaim, ValueRelation,
                     VerificationBudget)
@@ -63,6 +63,10 @@ def _dimension_value(game, claim, artifacts, budget):
         return DimensionClaimAssessment(**scope, truth=TruthStatus.UNKNOWN, execution=bundle.execution,
                                         issues=bundle.issues)
     interval, rules = dimension_interval(bundle, caps, scope['target_resource_id'])
+    if _crossed(interval.lower, interval.upper):
+        issue = ClaimIssue(ExecutionStatus.CONFLICT, 'Fitting witness exceeds the scoped dimension upper bound')
+        return DimensionClaimAssessment(**scope, truth=TruthStatus.UNKNOWN, execution=issue.code,
+                                        issues=(issue,))
     return DimensionClaimAssessment(**scope, truth=_threshold_verdict(claim, interval),
                                     execution=ExecutionStatus.COMPLETED, intervals=(interval,), derivation=rules)
 
@@ -73,6 +77,47 @@ def _gap_verdict(threshold, high, low):
     if high.upper is not None and low.lower is not None and high.upper - low.lower <= threshold:
         return TruthStatus.DISPROVED
     return TruthStatus.UNKNOWN
+
+
+def _crossed(lower, upper):
+    return lower is not None and upper is not None and lower > upper
+
+
+def _dimension_gap(game, claim, artifacts, budget):
+    if budget is not None and not isinstance(budget, VerificationBudget):
+        raise TypeError('Expected VerificationBudget')
+    targets = claim.higher, claim.lower
+    ids = tuple(map(resource_id, targets))
+    scope = dict(claim_id=claim_id(game, claim), game_id=verifier_id(game), target_resource_ids=ids)
+    models = tuple(gap_model(spec, game.scenario.parties) for spec in targets)
+    if None in models or not ordered_gap(*models):
+        issue = ClaimIssue(ExecutionStatus.UNSUPPORTED, 'Unsupported or unordered dimension gap endpoints')
+        return DimensionGapAssessment(**scope, truth=TruthStatus.UNKNOWN, execution=issue.code,
+                                      issues=(issue,))
+    bundle = verify_evidence_bundle(game, artifacts, budget=budget)
+    scope.update(verified_evidence=bundle.verified_evidence, numerical_hints=bundle.numerical_hints,
+                 checks=bundle.checks)
+    if bundle.execution != ExecutionStatus.COMPLETED:
+        return DimensionGapAssessment(**scope, truth=TruthStatus.UNKNOWN, execution=bundle.execution,
+                                      issues=bundle.issues)
+    (high, high_rules), (low, low_rules) = (
+        gap_interval(bundle, spec, identifier, model)
+        for spec, identifier, model in zip(targets, ids, models, strict=True))
+    equal = models[0] == models[1]
+    if (_crossed(high.lower, high.upper) or _crossed(low.lower, low.upper)
+            or _crossed(low.lower, high.upper) or (equal and _crossed(high.lower, low.upper))):
+        issue = ClaimIssue(ExecutionStatus.CONFLICT, 'Contradictory scoped dimension gap intervals')
+        return DimensionGapAssessment(**scope, truth=TruthStatus.UNKNOWN, execution=issue.code,
+                                      issues=(issue,))
+    rules = tuple(f'{side}:{rule}' for side, group in (('higher', high_rules), ('lower', low_rules))
+                  for rule in group)
+    if equal:
+        truth = TruthStatus.DISPROVED
+        rules += ('equal_dimension_values_gap_zero.v1',)
+    else:
+        truth = _gap_verdict(claim.threshold, high, low)
+    return DimensionGapAssessment(**scope, truth=truth, execution=ExecutionStatus.COMPLETED,
+                                  intervals=(high, low), derivation=bundle.derivation + rules)
 
 
 def _assess_linear(game, claim, artifacts, budget):
@@ -137,4 +182,6 @@ def assess_gap(game, claim, artifacts=(), *, budget=None):
     """Compare strict gaps using the proved linear values of the original contracts."""
     if not isinstance(claim, GapClaim):
         raise TypeError('Expected GapClaim')
+    if dimension_only(claim.higher) or dimension_only(claim.lower):
+        return _dimension_gap(game, claim, artifacts, budget)
     return _assess_linear(game, claim, artifacts, budget)

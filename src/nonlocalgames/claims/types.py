@@ -104,6 +104,12 @@ class ReducedInterval(CertifiedInterval):
 
 
 @dataclass(frozen=True, kw_only=True)
+class DimensionGapInterval(ReducedInterval):
+    """One gap endpoint, with the declared dimensions in original party order."""
+    local_dimensions: tuple[int, ...] | None
+
+
+@dataclass(frozen=True, kw_only=True)
 class DimensionInterval(CertifiedInterval):
     """An interval on the value with specified upper bounds on each local dimension."""
     target_resource_id: str
@@ -184,6 +190,11 @@ class ReducedClaimAssessment(ClaimAssessment):
     """Target IDs and intervals follow the original order in the claim definition."""
     target_resource_ids: tuple[str, ...]
     schema: str = field(default='nonlocalgames.reduced_claim_assessment.v1', init=False)
+
+
+@dataclass(frozen=True, kw_only=True)
+class DimensionGapAssessment(ReducedClaimAssessment):
+    schema: str = field(default='nonlocalgames.dimension_gap_assessment.v1', init=False)
 
 
 class EvidenceError(ValueError):

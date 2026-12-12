@@ -17,7 +17,8 @@ def test_gram_realization_certifies_both_capped_thresholds():
         query = ValueClaim(ResourceSpec('quantum_finite', (2, 2)), relation, '5/6')
         assert assess_value(game, query, artifacts).truth == 'proved'
     query = ValueClaim(ResourceSpec('quantum_finite', (1, 1)), 'at_least', '5/6')
-    assert assess_value(game, query, artifacts).truth == 'unknown'
+    assert assess_value(game, query, artifacts).truth == 'disproved'
+    assert assess_value(game, query, artifacts[1:]).truth == 'unknown'
 
 
 @pytest.mark.parametrize('source', [ResourceSpec('nonsignalling'), ResourceSpec('quantum_commuting'),

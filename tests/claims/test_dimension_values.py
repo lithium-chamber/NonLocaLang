@@ -39,9 +39,10 @@ def test_cap_is_componentwise_and_preserves_witness_binding(evidence):
     for limits in ((4, 1), (1, 4)):
         resource = ResourceSpec('quantum_finite', limits)
         result = assess_value(chsh(), ValueClaim(resource, 'at_least', Fraction(4, 5)), [local, point])
-        assert result.execution == 'completed' and result.truth == 'unknown'
-        assert result.intervals[0].lower == Fraction(3, 4)
+        assert result.execution == 'completed' and result.truth == 'disproved'
+        assert result.intervals[0].lower == result.intervals[0].upper == Fraction(3, 4)
         assert result.intervals[0].lower_refs == (local.artifact_id,)
+        assert result.intervals[0].upper_refs == (local.artifact_id,)
 
 
 def test_upper_bound_follows_set_inclusion_but_local_upper_does_not(evidence):
@@ -68,7 +69,9 @@ def test_bad_proofs_and_other_contracts_do_not_enter_dimension_rule(evidence):
                               measurement_class='projective')):
         assert assess_value(chsh(), ValueClaim(res, 'at_least', 0), evidence).execution == 'unsupported'
     gap = GapClaim(cap, ResourceSpec('quantum_finite', (1, 1)))
-    assert assess_gap(chsh(), gap, evidence).execution == 'unsupported'
+    assert assess_gap(chsh(), gap, evidence).truth == 'proved'
+    unordered = GapClaim(cap, ResourceSpec('quantum_finite', (2, 3)))
+    assert assess_gap(chsh(), unordered, evidence).execution == 'unsupported'
 
 
 def test_standard_receipt_bytes_match_pre_dimension_rule(evidence):
