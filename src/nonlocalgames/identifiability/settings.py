@@ -44,6 +44,11 @@ def _without(indices, omitted):
     return tuple(i for i in indices if i != omitted)
 
 
+def _settings_id(readout_id, sizes):
+    key = canonical_json({"readout_id": readout_id, "sizes": sizes})
+    return "nonlocalgames.trusted_settings.v1:" + sha256(key.encode()).hexdigest()
+
+
 class _Settings:
     """Validate the full collection once, then restrict the ordered effects by block."""
 
@@ -69,8 +74,7 @@ class _Settings:
                 raise ValueError("Each setting must be a complete POVM")
             self.blocks.append(block)
             start += size
-        key = canonical_json({"readout_id": _fingerprint(task, self.b), "sizes": sizes})
-        self.task_id = "nonlocalgames.trusted_settings.v1:" + sha256(key.encode()).hexdigest()
+        self.task_id = _settings_id(_fingerprint(task, self.b), sizes)
 
     def subset(self, indices):
         effects = tuple(e for i in indices for e in self.blocks[i])
