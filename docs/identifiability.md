@@ -11,6 +11,8 @@ tuple of effects over the complex rationals. Each effect must satisfy
 $0\le E_i\le I$. They can come from different measurements and need not
 sum to the identity. Signed observables are allowed as targets. The unknown
 state can be mixed, with arbitrary complex entries.
+[Portable readout files](readout-files.md) support separate discovery and
+verification processes for both positive and negative certificates.
 
 ## A qubit example
 

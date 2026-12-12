@@ -25,6 +25,8 @@ Each size must be a positive integer. Each block must sum exactly to identity.
 The grouped task ID binds the readout ID and all block sizes. Settings are
 numbered from zero in supplied order. A recovery formula uses only the
 selected blocks, concatenated in that order.
+The [readout CLI](readout-files.md) can export and independently verify
+the complete proof, including every required omission witness.
 
 ## Three outcomes
 
