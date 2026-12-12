@@ -233,6 +233,12 @@ checks. It is rejected for quantum resource tasks: classical copied-variable
 constraints are not quantum fanout constraints. See [spiral inflation](spiral-inflation.md)
 for its proof, certificates, numerical fallback states, and allocation budgets.
 
+The [RGB4 token-counting check](rgb4.md#check-and-replay-a-classical-exclusion)
+applies to classical independent triangles with four fixed outcomes per site,
+no inputs and the exact fair-token coarse law. Its certificate binds the
+entire compatibility task. The CLI can replay the certificate from a saved
+witness report using `--method rgb4_token_counting --verify-witness REPORT`.
+
 Compatibility tasks have separate persistence helpers in
 `core.compatibility_serialization`: `compatibility_to_dict/from_dict`,
 `dump_compatibility`, and `load_compatibility`. The CLI preserves the resource scope:

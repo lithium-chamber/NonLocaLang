@@ -81,3 +81,57 @@ no extra common randomness or communication. Nonpositive alone proves nothing
 about compatibility; the dephased table is classical because it has a witness.
 This is not an unconditional Bell inequality, a noise-robust or finite-sample
 test, a self-test, or a bound on entanglement or private randomness.
+
+## Check and replay a classical exclusion
+
+Use the quantum table as the target and the **classical** model as the
+hypothesis under test. The ordered source graph is part of the resource
+contract. The check requires no numerical solver.
+
+```python
+from pathlib import Path
+from nonlocalgames import NetworkCompatibilityTask, ResourceSpec
+from nonlocalgames.core.compatibility_serialization import dump_compatibility
+from nonlocalgames.networks import RGB4_NETWORK, rgb4_behavior, verify_rgb4_certificate
+
+resource = ResourceSpec("local", network=RGB4_NETWORK, shared_randomness="forbidden")
+task = NetworkCompatibilityTask(rgb4_behavior(), resource)
+assert "rgb4_token_counting" in task.capabilities()
+assert task.check(method="triangle_finner").status == "not_ruled_out"
+result = task.check(method="rgb4_token_counting")
+assert result.status == "incompatible"
+assert verify_rgb4_certificate(task, result.certificate.to_dict()) == result
+Path("output").mkdir(exist_ok=True)
+dump_compatibility(task, "output/rgb4-task.json")
+```
+
+Generate a witness report and verify it against the task in a separate process.
+
+```sh
+nonlocalgames network --file output/rgb4-task.json --method rgb4_token_counting \
+    --witness > output/rgb4-result.json
+nonlocalgames network --file output/rgb4-task.json --method rgb4_token_counting \
+    --verify-witness output/rgb4-result.json
+```
+
+The certificate has schema `nonlocalgames.rgb4_token_counting.v1`. It binds
+the canonical task ID and four exact probabilities in the inequality's
+fixed order. The zero-based fine outcomes are `222`, `130`, `013` and
+`301`. Changing even an unscored probability, the declared source order
+or the endpoint order changes the task ID. Reordering sources can leave the
+mathematical test applicable while requiring a fresh certificate.
+
+Replay checks the classical hypothesis, the full coarse distribution and
+the four event records. It recomputes the margin and requires a strict
+violation. The saved status, margin and environment cannot supply evidence.
+The report reader accepts at most 8,000,000 bytes. The Python checker also
+accepts a typed certificate and checks it under the same rules. The scalar
+limit applies to the supplied probabilities. Their derived sum can have a
+larger denominator, so replay reconstructs the sum from the four cells.
+
+The guarantee `exact_conditional_necessary_condition` uses the cited rigidity
+theorem as an external premise. On this table it excludes the independent
+classical triangle. For the source-dephased table it returns
+`not_ruled_out` and no exclusion certificate. The same applies at equality.
+A different coarse law or a quantum resource query makes this method
+inapplicable. Neither case establishes membership in the requested model.

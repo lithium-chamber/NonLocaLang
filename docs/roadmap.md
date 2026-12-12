@@ -117,6 +117,12 @@ checks a constructive witness or a contradiction for deterministic local
 sign swaps of the named balanced strategy. General preparations and
 measurements require a separate exclusion argument.
 
+For static networks, the [RGB4 exclusion](rgb4.md#check-and-replay-a-classical-exclusion)
+uses an exact fair-token law and a classical rigidity theorem. It rechecks a
+task-bound inequality on the full behavior, including cells outside the four
+events of the inequality. Robustness under coarse-law deviations needs a
+separate quantitative argument.
+
 ## Discovery acceptance experiments
 
 Start with exhaustive uniform three-input-per-party bipartite XOR predicates:
