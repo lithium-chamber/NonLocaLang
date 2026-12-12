@@ -163,6 +163,11 @@ all 40 probabilities with all three source laws factored.
 
 ## What discovery and verification do
 
+A [single split Bell pair with two independent classical sources](quantum-wiring.md)
+produces all five conditional laws at error 979/5000, below the classical
+parity threshold. The following test excludes classical compatibility
+of that quantum target.
+
 Given a finite classical strategy, sample all preparations before choosing
 a route. For every local view, including receiver, sender and local question,
 pre-sample a response using the two corresponding port values. A self-return

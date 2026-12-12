@@ -1,0 +1,108 @@
+# Exact quantum strategies for hidden wirings
+
+Use `ExactQuantumWiringStrategy` to evaluate one ordinary tensor-product
+strategy over every route of a [wiring arena](wiring.md). Each origin supplies
+a density on a kept and a sent system. The initial joint preparation is
+their tensor product. After a passive permutation, the receiver's POVM
+depends only on its own question and the incoming sender. A returned port
+is measured together with its original partner.
+
+## A quantum advantage with one entangled source
+
+The [five parity tests](wiring-parity.md) admit a particularly small
+quantum realization. The comparison uses a single set of preparations
+and local POVMs across all five routes.
+
+```python
+from fractions import Fraction as F
+from nonlocalgames.protocols.cycle_parity import cycle_parity_target
+from nonlocalgames.protocols.cycle_quantum import cycle_parity_quantum_strategy
+from nonlocalgames.protocols.parity_search import find_wiring_parity
+from nonlocalgames.protocols.wiring_parity import verify_wiring_parity
+
+strategy = cycle_parity_quantum_strategy("39/50")
+target = strategy.evaluate()
+assert target == cycle_parity_target(F(979, 5000))
+exclusion = find_wiring_parity(target)
+checked = verify_wiring_parity(target, exclusion.certificate)
+assert checked.truth == "disproved" and checked.total_error == F(979, 1000)
+```
+
+The quantum score is 4021/5000 on **each** route. Under uniform sampling
+its advantage over the optimal classical average 4/5 is 21/5000.
+The certificate applies even with external shared classical randomness.
+The [report proof](../report/sections/cycles/quantum.tex) derives all 40
+probabilities. The example provides a lower bound on the quantum value.
+It does not test the statistics of particle exchange.
+
+Alice keeps half a Bell pair and sends the other half. Each other laboratory
+keeps and sends copies of a private fair bit. Read out sign Z or X at Alice
+according to the incoming source. Use the following raw observables on the
+sent qubit when it arrives at Bob or Charlie, respectively.
+
+$$
+B=-r^2 Z-rX, \qquad C=r Z-r^2 X .
+$$
+
+If Bob receives Charlie's port, generate a sign of mean $r$. If Charlie
+receives Bob's port, use mean $-r$. Idle laboratories output zero.
+On moving sites add the XOR of the available private bits to the answer,
+taking Alice's private bit as zero. This masks the outputs uniformly
+within each parity sector. The signs contributed by the masks cancel in
+the product around a cycle.
+
+The three transpositions give product expectation $-r^2$ and both triangles
+give $r^2$. These POVMs are valid when $r\ge 0$ and $r^4+r^2\le1$.
+Rational parameters approaching the upper endpoint yield errors approaching
+$(3-\sqrt{5})/4$. A Bell phase change or a single directed label swap
+affects different route subsets, as checked in the
+[fixture tests](../tests/protocols/test_cycle_quantum.py).
+
+## Data and contraction
+
+Construct `ExactQuantumWiringStrategy(arena, keep_sizes, send_sizes, preparations,
+responses, budget=...)` from the following data.
+
+- The sizes are tuples of local port dimensions in origin order.
+- `preparations[i]` is the exact rational-complex density on
+  $K_i\otimes S_i$. Dimensions can differ among origins and between ports.
+- `responses[i,j][x][a]` is effect $a$ of the POVM for question $x$ on
+  $K_i\otimes S_j$. Use a mapping from reachable receiver-sender pairs
+  to tuples of POVMs. A single POVM is a tuple of effects. All density
+  matrices and effects are `RationalMatrix` objects. Every state must have
+  trace one and every POVM must be complete and positive.
+
+The contraction never constructs the global density. For fixed local
+questions and answers, form a rectangular matrix for $j\to i$,
+
+$$
+L_{ij}[(a,b),(s,t)]=
+\sum_{u,v}\rho_i[(u,s),(v,t)]\,
+E_{ij}[(v,b),(u,a)] .
+$$
+
+Here $a,b$ index the incoming port, $s,t$ index the outgoing port, and
+$u,v$ index the kept port. They are matrix indices in this formula.
+The swapped bra and ket indices in the effect implement the Born trace.
+Take the trace of the ordered product of matrices around each cycle in
+the direction of delivery. Multiply these traces for disjoint cycles.
+A self-return is the trace of one matrix. An
+[independent dense calculation](../tests/protocols/test_quantum_wiring_oracle.py)
+checks both route orientations, complex coherences, disjoint cycles,
+nonuniform dimensions, late questions and self-returns.
+
+The default `ExactBudget` applies its joint dimension and PSD size limits
+to each source or measured port pair. It caps total stored input entries
+and, separately, total cached transfer entries. The number of route, input
+and output combinations must fit `max_events`. A cycle product starts
+on a smallest sent dimension in that cycle, bounding intermediate matrix
+sizes by the largest transfer on the cycle. `evaluation_work()` estimates
+complex multiply-adds plus cycle trace summands. `evaluate(max_work=...)`
+checks the estimate before constructing transfers. The default is 10,000,000
+units. Exact rational bit growth, table validation and object overhead also
+affect cost. The work limit is independent of a wall-clock deadline.
+
+The returned `WiringTarget` is the same rational data type used by the
+classical tests. Its probabilities alone carry no claim about their origin.
+The ordinary tensor contraction never inserts the graded exchange signs of
+the [fermionic reference](fermion-reference.md).

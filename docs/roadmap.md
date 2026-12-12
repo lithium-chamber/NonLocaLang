@@ -130,6 +130,9 @@ of five feasible strategies matches all of its probabilities.
 The [worst-route analysis](wiring-parity.md#a-quantitative-gap-for-the-worst-route)
 excludes a neighborhood by support reduction and gives a family of exact
 biased-source witnesses. The two bounds leave a quantitative gap.
+The [exact quantum wiring evaluator](quantum-wiring.md) contracts products
+around the relay cycles. One split Bell pair and two independent fair bits
+already achieve a common error strictly below the classical parity threshold.
 A [fixed six-mode reference](fermion-reference.md) evaluates the graded
 route action and algebraic measurements of the specified strategy.
 [Calibration replay](fermion-reference.md#independent-replay-of-a-saved-calibration)
