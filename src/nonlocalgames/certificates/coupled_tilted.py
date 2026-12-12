@@ -1,7 +1,8 @@
 """Two exact, same-size coupled tilted Bell fixtures (Wang, arXiv:2609.10162v3).
 
-The finite quantum artifact proves attainment, not a universal quantum upper
-bound. Local and nonsignalling artifacts independently certify both endpoints.
+The finite quantum artifact proves attainment. A separate SOS artifact
+bounds the commuting value. Local and nonsignalling artifacts independently
+certify both endpoints.
 """
 from fractions import Fraction
 from itertools import pairwise, product
@@ -50,6 +51,31 @@ def coupled_tilted_game(slope):
 
     return Game.from_rule(Scenario((4, 4), (2, 2)), reward, distribution=prior,
                           name=f"Coupled tilted CHSH (t={t})")
+
+
+def coupled_tilted_upper(slope):
+    """Construct five weighted squares for the commuting upper bound in game units.
+
+    Apply Bamps and Pironio (https://arxiv.org/abs/1504.06960, Eqs. 22, 25)
+    to each tilted block, exchanging the parties for the second tilt.
+    The bridge contributes g(I − A₀B₂) = g(A₀ − B₂)²/2.
+    """
+    from .binary_sos import binary_sos_payload
+
+    t, alpha, q = _parameters(slope)
+    game = coupled_tilted_game(t)
+    g, weight = (2 - alpha) / 2, 16 + 4*alpha
+    squares = []
+    for party, offset in ((0, 0), (1, 2)):
+        p0, p1 = (party, offset), (party, offset + 1)
+        q0, q1 = (1-party, offset), (1-party, offset + 1)
+        deficit = {(): q, (p0,): -alpha, (p0, q0): -1, (p0, q1): -1, (p1, q0): -1, (p1, q1): 1}
+        companion = {(p1,): alpha, (p0, q0): -1, (p0, q1): 1, (p1, q0): -1, (p1, q1): -1}
+        squares.extend((1/(2*q*weight), terms) for terms in (deficit, companion))
+    squares.append((g/(2*weight), {((0, 0),): 1, ((1, 2),): -1}))
+    upper = (2*q + 8 + 2*alpha) / weight
+    payload = binary_sos_payload(game, upper, squares)
+    return make_evidence(game, ResourceSpec("quantum_commuting"), "binary_sos", payload)
 
 
 def _state(s, c, r):

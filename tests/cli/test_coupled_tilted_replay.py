@@ -22,6 +22,7 @@ def test_paired_fixture_fresh_process(tmp_path):
                 ("999-1000", "5001995/6003994", "5001999/6003994", "5005995/6003994", "unknown"))
     for slug, local, quantum, ns, micro_verdict in expected:
         case = out / slug
+        assert not (case / "upper.json").exists()
         for claim, truth in (("gap", "proved"), ("microgap", micro_verdict)):
             args = [sys.executable, "-m", "nonlocalgames", "claim", case/"game.json",
                     case/f"{claim}.json", case/"evidence.json"]
@@ -39,3 +40,42 @@ def test_paired_fixture_fresh_process(tmp_path):
     # Do not clobber an existing evidence archive.
     repeat = subprocess.run(export, cwd=tmp_path, env=env, capture_output=True, text=True)
     assert repeat.returncode != 0 and "output path already exists" in repeat.stderr
+
+
+def test_independent_upper_files_close_both_quantum_intervals(tmp_path):
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    out = tmp_path / "archive"
+    export = [sys.executable, str(ROOT / "scripts" / "coupled_tilted_fixtures.py"),
+              str(out), "--export-upper"]
+    subprocess.run(export, check=True, cwd=tmp_path, env=env, capture_output=True)
+    args = [sys.executable, "-m", "nonlocalgames", "catalog", "--pool"]
+    expected = {}
+    for slug, exact in (("98-99", "24601/29598"), ("999-1000", "5001999/6003994")):
+        case = out / slug
+        upper, = json.loads((case / "upper.json").read_text(encoding="utf-8"))
+        assert upper["kind"] == "binary_sos"
+        for name in ("gap", "microgap"):
+            definition = case / f"{name}.json"
+            key = json.loads(definition.read_text(encoding="utf-8"))["claim_id"]
+            unresolved = slug == "999-1000" and name == "microgap"
+            expected[key] = exact, upper["artifact_id"], unresolved
+            for filename in ("evidence.json", "upper.json"):
+                args.extend(["--bundle", case / "game.json", definition, case / filename])
+
+    report = json.loads(subprocess.check_output(args, cwd=tmp_path, env=env))
+    assert report["matched_questions"] == len(expected) == 4
+    for question in report["questions"]:
+        exact, upper_id, unresolved = expected[question["claim_id"]]
+        independent = {len(m["artifact_ids"]): m["assessment"] for m in question["members"]}
+        assert independent[3]["truth"] == ("unknown" if unresolved else "proved")
+        assert independent[1]["truth"] == "unknown"
+        check, = independent[1]["checks"]
+        assert check["resource"] == "quantum_commuting" and check["upper"] == exact
+        assert check["lower"] is None and check["attained_score"] is None
+        pooled = question["pooled"]["assessment"]
+        assert pooled["execution"] == "completed" and len(pooled["verified_evidence"]) == 4
+        assert question["status"] == pooled["truth"] == ("disproved" if unresolved else "proved")
+        quantum, local = pooled["intervals"]
+        assert quantum["lower"] == quantum["upper"] == exact
+        assert quantum["upper_refs"] == [upper_id]
+        assert local["lower"] == local["upper"] == independent[3]["intervals"][1]["lower"]

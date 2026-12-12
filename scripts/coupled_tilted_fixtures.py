@@ -4,7 +4,7 @@ import json
 from fractions import Fraction
 from pathlib import Path
 
-from nonlocalgames.certificates.coupled_tilted import coupled_tilted_evidence
+from nonlocalgames.certificates.coupled_tilted import coupled_tilted_evidence, coupled_tilted_upper
 from nonlocalgames.claims import GapClaim, claim_to_dict, evidence_to_dict
 from nonlocalgames.core.resources import ResourceSpec
 from nonlocalgames.core.serialization import to_dict as game_to_dict
@@ -13,7 +13,10 @@ from nonlocalgames.core.serialization import to_dict as game_to_dict
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory (existing paths are not overwritten)")
-    root = parser.parse_args().output
+    parser.add_argument("--export-upper", action="store_true",
+                        help="also write each standalone commuting SOS bound to upper.json")
+    args = parser.parse_args()
+    root = args.output
     try:
         root.mkdir(parents=True)
     except FileExistsError:
@@ -24,6 +27,8 @@ def main():
         case = root / slope.replace("/", "-")
         case.mkdir()
         files = {"game": game_to_dict(game), "evidence": [evidence_to_dict(a) for a in artifacts]}
+        if args.export_upper:
+            files["upper"] = [evidence_to_dict(coupled_tilted_upper(slope))]
         for name, threshold in (("gap", 0), ("microgap", Fraction(1, 1_000_000))):
             claim = GapClaim(ResourceSpec("quantum_finite"), ResourceSpec("local"), threshold)
             files[name] = claim_to_dict(game, claim)
