@@ -1,7 +1,7 @@
 """Recheck task witnesses while preserving resource and evidence distinctions."""
 from ..analysis import AnalysisResult
 from ..classical import DeterministicStrategy
-from .resources import Resource, SharedRandomness, StateConstraint
+from .value_reductions import local_result_label, local_value_rule
 
 
 def evaluate(task, strategy):
@@ -23,21 +23,17 @@ def evaluate(task, strategy):
     if isinstance(strategy, ExactQuantumStrategy):
         from ..quantum.exact.evaluation import evaluate as evaluate_exact
         return evaluate_exact(task, strategy)
-    local = r.kind == Resource.LOCAL
-    product = (r.kind == Resource.QUANTUM_FINITE and r.state_constraint == StateConstraint.PRODUCT
-               and r.fixed_state is None)
-    if not local and not product:
-        raise NotImplementedError("Deterministic table evaluation requires local or unrestricted product-state resources")
+    rule = local_value_rule(r, task.game.scenario.parties)
+    if rule is None:
+        raise NotImplementedError("Deterministic table evaluation requires an admitted local value rule")
     if isinstance(strategy, DeterministicStrategy):
         if strategy.scenario != task.game.scenario:
             raise ValueError("Witness and task scenarios differ")
         witness = strategy
     else:
         witness = DeterministicStrategy(task.game.scenario, strategy)
-    resource = "quantum_product" if product else (
-        "local_shared_randomness" if r.shared_randomness == SharedRandomness.ALLOWED else "local_product")
-    return AnalysisResult(witness.score(task.game), resource, "deterministic_witness_evaluation",
+    return AnalysisResult(witness.score(task.game), local_result_label(r), "deterministic_witness_evaluation",
                           "exact_witness", "evaluated",
-                          {"certified": True, "witness_kind": "deterministic_response_tables",
+                          {"certified": True, "value_rule": rule, "witness_kind": "deterministic_response_tables",
                            "shared_randomness": r.shared_randomness.value,
                            "scope": "supplied witness score; optimality is not asserted"}, witness.responses)

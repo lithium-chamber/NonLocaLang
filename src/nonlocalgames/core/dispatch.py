@@ -1,25 +1,23 @@
 """Capability checking for resource-restricted value tasks."""
 from dataclasses import replace
 
-from .resources import MeasurementClass, Resource, SharedRandomness, StateConstraint
+from .resources import MeasurementClass, Resource, StateConstraint
+from .value_reductions import local_result_label, local_value_rule
 
 
 def capabilities(task):
     r, s = task.resource, task.game.scenario
-    if r.network is not None:
-        if r.kind == Resource.LOCAL or r.state_constraint == StateConstraint.PRODUCT:
-            return ("local",)
-        return ()
-    if r.kind == Resource.LOCAL:
-        return ("local",)
+    rule = local_value_rule(r, s.parties)
+    if r.network is not None or r.kind == Resource.LOCAL:
+        return ("local",) if rule else ()
     if r.kind == Resource.NONSIGNALLING:
         return ("ns", "ns_exact")
-    if r.kind == Resource.QUANTUM_FINITE and r.state_constraint == StateConstraint.PRODUCT and r.fixed_state is None:
+    if rule and r.state_constraint == StateConstraint.PRODUCT:
         return ("local",)
     unrestricted = (r.local_dimensions is None and r.fixed_state is None
                     and r.state_constraint == StateConstraint.ANY
                     and r.measurement_class == MeasurementClass.POVM)
-    methods = []
+    methods = ["local"] if rule else []
     if s.parties == 2 and unrestricted:
         methods.append("npa")
         if s.output_sizes == (2, 2) and all(
@@ -43,18 +41,21 @@ def solve(task, method, options):
                             nonsignalling_value, npa_bound, xor_quantum_value, certify_xor_upper_bound,
                             certify_xor_lower_bound)
     r = task.resource
+    available = capabilities(task)
     if method is None:
-        if r.kind == Resource.LOCAL or (r.state_constraint == StateConstraint.PRODUCT and r.fixed_state is None):
+        if "local" in available:
             method = "local"
         elif r.kind == Resource.NONSIGNALLING:
             method = "ns"
         else:
             raise NotImplementedError("Select an explicit quantum method from task.capabilities()")
-    if method not in capabilities(task):
+    if method not in available:
         raise NotImplementedError(f"Method {method!r} does not enforce this resource contract; "
-                                  f"available methods: {capabilities(task)}")
+                                  f"available methods: {available}")
     if method == "local":
         result = classical_value(task.game, **options)
+        rule = local_value_rule(r, task.game.scenario.parties)
+        label = local_result_label(r)
         if r.network is not None:
             from ..networks.classical import deterministic_network_strategy
             if r.kind == Resource.LOCAL:
@@ -62,15 +63,12 @@ def solve(task, method, options):
             else:
                 from ..networks.tasks import deterministic_quantum_network_strategy
                 witness = deterministic_quantum_network_strategy(r.network, task.game.scenario, result.witness)
-            return replace(result, resource="classical_network" if r.kind == Resource.LOCAL else "quantum_network_product",
-                           witness=witness, diagnostics={**result.diagnostics,
+            return replace(result, resource=label, witness=witness, diagnostics={**result.diagnostics,
+                           "value_rule": rule,
                            "witness_kind": "source_ignoring_deterministic_strategy",
                            "scope": "linear score only; network membership remains nonconvex"})
-        if r.kind == Resource.LOCAL:
-            label = "local_shared_randomness" if r.shared_randomness == SharedRandomness.ALLOWED else "local_product"
-        else:
-            label = "quantum_product"
         return replace(result, resource=label, diagnostics={**result.diagnostics,
+                       "value_rule": rule,
                        "shared_randomness": r.shared_randomness.value,
                        "witness_kind": "deterministic_response_tables",
                        "scope": "linear score; no membership equivalence asserted"})

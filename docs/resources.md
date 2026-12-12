@@ -109,6 +109,68 @@ For a symbolic product-state resource without a supplied numerical state, the sa
 exact reduction applies: product Born probabilities are local, and deterministic
 outputs can be implemented using identity and zero projectors.
 
+### When PPT implies the local linear value
+
+For a finite quantum contract without a supplied numerical state, the
+optimizer and the [claim engine](claims.md#linear-value-reductions) use
+the same [contract check](../src/nonlocalgames/core/value_reductions.py).
+An ordinary shared state counts as a single source on all parties.
+For an independent-source network the check considers each source
+separately. A party's dimension cap bounds the dimension of every
+individual port it receives, since their product is the party dimension.
+
+Remove endpoints whose dimension cap is one. A source with zero or one
+remaining endpoint needs no PPT assumption. For every other source, require
+all of the following.
+
+1. Exactly two endpoints remain.
+2. Their declared caps fit in $2\times 2$ or $2\times 3$ in either order.
+3. Some requested PPT cut puts those endpoints on opposite sides.
+
+To see why this suffices, partially transpose the global state across the
+declared cut. Tracing out all other source factors leaves the corresponding
+partially transposed source state positive. Tracing out a transposed factor
+preserves its trace. The [Horodecki separability criterion](https://arxiv.org/abs/quant-ph/9605038)
+then implies that this source is separable. Different sources may use
+different cuts. Tensoring these decompositions and grouping ports by party
+gives a mixture of product states across parties, even when each party
+performs a joint POVM on all its ports. Every resulting behavior is local.
+Conversely, one-dimensional sources and deterministic local effects attain
+the local optimum, including under a projective-only restriction.
+
+```python
+from fractions import Fraction
+from nonlocalgames import AnalysisTask, ResourceSpec
+from nonlocalgames.games import chsh
+
+task = AnalysisTask(chsh(), ResourceSpec(
+    "quantum_finite", (3, 2), state_constraint="ppt", ppt_cuts=((0,),)))
+assert {"local", "seesaw", "state_sdp"} <= set(task.capabilities())
+result = task.solve()
+assert result.value == Fraction(3, 4)
+assert result.diagnostics["value_rule"] == "ppt_small_pair_linear_value.v1"
+assert task.evaluate(result.witness).value == result.value
+```
+
+For a three-party chain with caps $(3,2,3)$, transposing the middle party
+separates both incident pairs. For a triangle the same cut leaves the
+opposite edge uncovered. With caps $(1,2,2)$ and a single shared state,
+transposing only the first party leaves room for a Bell pair between the
+other two. The method also declines a source with three nontrivial endpoints,
+an uncapped shared pair or a pair outside the small dimensions.
+[PPT entangled examples](https://arxiv.org/abs/quant-ph/9703004) exist
+in $2\times4$ and $3\times3$. A failed sufficient test leaves the
+optimum open.
+
+When `local` is available, `solve()` defaults to exact deterministic
+optimization. The diagnostic `value_rule` names the deduction. The
+explicit numerical methods remain available under their own capability
+checks. A network witness retains its independent source factors.
+Neither linear-value equality nor a numerical check of a fixed state
+decides distribution compatibility.
+
+### Explicit backend selection
+
 `task.capabilities()` lists available methods. Quantum methods are explicitly
 selected. In particular, a restricted task cannot use the unrestricted NPA or XOR
 backend as though it solved the restricted optimum. NPA would remain a possible
@@ -173,7 +235,7 @@ python -m nonlocalgames task --file output/task.json --method seesaw \
 ```
 
 The second command applies only when the declared resource supports see-saw.
-Classical or product-resource tasks can use `--method local`; unsupported methods
+Tasks satisfying a local-value rule can use `--method local`; unsupported methods
 are rejected. Quantum tasks need explicit method selection. `state_sdp` is listed
 as API-only because it additionally needs supplied measurement operators.
 

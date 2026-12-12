@@ -84,12 +84,18 @@ give the two directions of the argument.
 | Independent classical network | Collect the independent source draws into one hidden variable | Ignore the sources |
 | Symbolic product state across all parties | Each branch factors into local Born probabilities | Use one-dimensional systems with identity and zero effects |
 | Quantum network with a product state across parties | The same product Born rule applies after assembling the party factors | Give every source trivial factors and use deterministic local effects |
+| Quantum sources with at most one nontrivial endpoint each | No source can correlate distinct parties | Use trivial source factors |
+| [Small PPT pairs](resources.md#when-ppt-implies-the-local-linear-value) with a separating cut for each shared source | Every source is separable, so the joint state is fully separable across parties | One-dimensional independent sources satisfy all PPT cuts |
 
 External random mixtures of allowed branches preserve the linear optimum.
 Positive dimension caps and projective-only measurements allow the stated
 one-dimensional construction. A supplied numerical state, including one
 accepted by a product tolerance check, is outside the symbolic reduction.
 All dimension tuples and networks must match the game's party count.
+The small-pair rule checks every source separately and requires explicit
+caps at both active endpoints. The upper implication uses the
+[PPT criterion in dimensions 2 by 2 and 2 by 3](https://arxiv.org/abs/quant-ph/9605038).
+It cannot turn a numerical PPT witness into an exact certificate.
 
 ```python
 from nonlocalgames import ResourceSpec

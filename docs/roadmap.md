@@ -56,7 +56,9 @@ every dimension bound and satisfies the target restrictions.
 and collapse a cap with at most one nontrivial party to the local value.
 The [linear value reductions](claims.md#linear-value-reductions)
 handle symbolic product states, local randomness policies and independent
-classical networks. Particular PPT contracts require their own arguments.
+classical networks. The [PPT rule](resources.md#when-ppt-implies-the-local-linear-value)
+checks the dimension and cut assumptions for every shared source. Solver
+dispatch and claim replay use the same rule.
 The [two-round replay](interactive-replay.md) and
 [Alice-then-Bob replay](two-prover-replay.md) check bounded trusted-interface
 strategies. Their [portable files](interactive-files.md) preserve the question
