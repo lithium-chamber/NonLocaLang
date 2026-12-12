@@ -184,6 +184,51 @@ verdicts. No result here fits arbitrary preparations, mixtures of calibrations,
 continuous changes to the projectors, or general ordinary/fermionic models;
 it does not establish a self-test or handle finite-sample frequencies.
 
+### Independent replay of a saved calibration
+
+Keep the target and the entire calibration report. For example, after
+generating the single-mode target above, test the ordinary tensor control.
+
+```sh
+nonlocalgames fermion-reference calibrate output/fermion/target.json \
+    --statistics ordinary_tensor > output/fermion/ordinary-fit.json
+nonlocalgames fermion-reference verify-calibration output/fermion/target.json \
+    output/fermion/ordinary-fit.json --statistics ordinary_tensor
+```
+
+The summary gives `verified: true`, `compatible: false` and
+`conflict_kind: "inconsistent_parities"`. All five route-specific
+compatibilities are true, and there is no equal-view marginal conflict.
+The single-mode model instead supplies a joint witness. The even-packet
+model gives a parity obstruction of its own. Always specify the expected
+`--statistics` during verification. The ordinary and even-packet reference
+tables coincide, so the probabilities alone cannot pin the intended model.
+
+In Python, `verify_five_route_calibration(target, report, statistics=...)`
+from `nonlocalgames.protocols.calibration_replay` takes a validated
+`QuadraticWiringTarget` and the decoded `nonlocalgames.five_route_calibration.v1`
+object. On success it returns a `FiveRouteCalibration` with the checked
+witnesses. Replay accepts other valid assignments and reordered parity
+proofs. It never calls the calibration solver or compares its preferred
+solution with a saved result.
+
+The checker derives allowed triples of local swaps directly from all 64
+cells of each row. It replays a shared positive witness through the physical
+evaluator. For an exclusion it checks the named unmatched row, or verifies
+each supplied parity on every matching triple of its row and then checks
+that their XOR is a contradiction. The format permits at most 280 distinct
+row constraints, seven nonempty receiver subsets per row. A null per-route
+witness is also a claim. On one route there are only six local contexts,
+so the checker can exclude all 64 assignments directly. It recomputes
+equal-view marginals separately, including when the report claims there
+is no mismatch.
+
+The file size limit applies to each input separately. The scalar bit limit
+also applies to marginal sums. Malformed evidence, an incorrect model,
+an exhausted limit or an invalid proof causes a nonzero exit with no
+verdict. The verification summary records the outcome. A later replay
+still needs both original inputs.
+
 ## Five-route raw score
 
 Give the four answer labels `0,1+,1-,2` signed values `0,+1,-1,0`.

@@ -70,6 +70,7 @@ probabilities and payoffs require explicit conversion, so rounding is never hidd
 | [Resumable weighted CHSH discovery](docs/weighted-chsh.md) | Rational parameter grid with optional numerical screening | Exact member certificates, saved progress, independent proof replay |
 | [Evidence catalog](docs/catalog.md) | Standalone Bell claims, weighted CHSH grids and XOR3 corpora | Cross-source search, raw proof retrieval and optional joint verification |
 | [Six-mode fermionic reference](docs/fermion-reference.md) | Graded routing and parity-preserving measurements across five hidden wirings | Exact algebraic target comparison and independent detector checks |
+| [Shared sign calibration](docs/fermion-reference.md#independent-replay-of-a-saved-calibration) | Fixed balanced strategies across five routes | Independent verification of shared witnesses and exact row or parity contradictions |
 | [Hidden classical wirings](docs/wiring.md) | Independent kept/sent preparations and one shared response strategy across routes | Exact constructive compatibility and local marginal contradictions |
 | [Split-Bell preparation controls](docs/split-bell-preparations.md) | Two provers receive a hidden Bell input and an auxiliary pair | Exact transcripts and case-by-case checks of resource independence |
 | Local optimizer | Any party count; bounded enumeration | Exact optimum and deterministic witness |

@@ -110,10 +110,12 @@ at Alice in the two routes is individually feasible in each branch and jointly
 impossible. A shared deterministic response gives a positive control. This
 rational experiment isolates the information constraint in the
 [fermionic rewiring experiment](https://arxiv.org/abs/2606.12363v1).
-A [fixed six-mode reference](fermion-reference.md) now evaluates the graded
-route action and algebraic measurements of the specified strategy. The full
-experiment asks for joint behavior compatibility and requires a separate
-exclusion argument.
+A [fixed six-mode reference](fermion-reference.md) evaluates the graded
+route action and algebraic measurements of the specified strategy.
+[Calibration replay](fermion-reference.md#independent-replay-of-a-saved-calibration)
+checks a constructive witness or a contradiction for deterministic local
+sign swaps of the named balanced strategy. General preparations and
+measurements require a separate exclusion argument.
 
 ## Discovery acceptance experiments
 

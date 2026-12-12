@@ -1,4 +1,4 @@
-"""Generate, compare, score or calibrate exact five-route reference distributions."""
+"""Generate, compare, score, calibrate or verify exact five-route reference distributions."""
 import argparse
 import json
 from pathlib import Path
@@ -11,6 +11,13 @@ from .protocols.quadratic_wire import target_from_dict, target_to_dict
 from .protocols.reference_check import compare_reference
 from .protocols.serialization import arena_from_dict
 from .protocols.wiring import WiringBudgetExceeded
+
+
+def _read_json(path, max_file_bytes):
+    try:
+        return read_json(path, max_file_bytes=max_file_bytes)
+    except (OverflowError, MemoryError) as error:
+        raise ValueError("The --max-file-bytes limit is too large to read safely") from error
 
 
 def _reference_target_from_dict(data, *, max_bytes, max_scalar_bits):
@@ -32,6 +39,43 @@ def _reference_target_from_dict(data, *, max_bytes, max_scalar_bits):
     return target_from_dict(data, max_scalar_bits=max_scalar_bits, **limits)
 
 
+def _verification_summary(checked):
+    record = checked.to_dict()
+    conflict = record["conflict"]
+    return {
+        "schema": "nonlocalgames.five_route_verification.v1",
+        "target_id": checked.target_id,
+        "statistics": checked.statistics,
+        "family": record["family"],
+        "verified": True,
+        "compatible": checked.compatible,
+        "conflict_kind": None if conflict is None else conflict["kind"],
+        "by_route": [{"route": list(r.route), "compatible": r.swap_sign_labels is not None}
+                     for r in checked.by_route],
+        "equal_view_marginal_conflict": checked.equal_view_conflict is not None,
+    }
+
+
+def _run(args):
+    if args.command == "target":
+        return target_to_dict(reference_target(statistics=args.statistics))
+    data = _read_json(args.file, args.max_file_bytes)
+    if args.command == "check":
+        supplied = target_from_dict(data, max_bytes=args.max_file_bytes)
+        return compare_reference(supplied, statistics=args.statistics)
+    limits = dict(max_bytes=args.max_file_bytes, max_scalar_bits=args.max_scalar_bits)
+    supplied = _reference_target_from_dict(data, **limits)
+    if args.command == "score":
+        return five_route_score(supplied, max_scalar_bits=args.max_scalar_bits).to_dict()
+    if args.command == "calibrate":
+        return assess_five_route_calibration(supplied, statistics=args.statistics).to_dict()
+
+    from .protocols.calibration_replay import verify_five_route_calibration
+    report = _read_json(args.report, args.max_file_bytes)
+    checked = verify_five_route_calibration(supplied, report, statistics=args.statistics, **limits)
+    return _verification_summary(checked)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="nonlocalgames fermion-reference", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -47,34 +91,26 @@ def main(argv=None):
         "calibrate", help="decide whether one fixed-family calibration matches all five routes",
         description="Fit local sign-label swaps of a named balanced strategy to every target row. "
                     "Exit 0 means the decision ran; read compatible in the report.")
-    for command in (check, score, calibrate):
+    verify = commands.add_parser(
+        "verify-calibration", help="verify a saved calibration report against the original target",
+        description="Verify a calibration report for the specified model. Exit 0 means the "
+                    "report verified. Read compatible for the decision about a shared calibration.")
+    for command in (check, score, calibrate, verify):
         command.add_argument("file", type=Path)
-        command.add_argument("--max-file-bytes", type=int, default=8_000_000)
+        command.add_argument("--max-file-bytes", type=int, default=8_000_000,
+                             help="maximum bytes per input file (default: 8000000)")
+    verify.add_argument("report", type=Path, help="JSON report produced by calibrate")
+    verify.add_argument("--statistics", choices=REFERENCE_STATISTICS, required=True)
     score.add_argument("--max-scalar-bits", type=int, default=4096,
                        help="bound input, contrast and score coefficient sizes (default: 4096)")
-    calibrate.add_argument("--max-scalar-bits", type=int, default=4096,
-                           help="bound exact target and marginal coefficient sizes (default: 4096)")
+    for command in (calibrate, verify):
+        command.add_argument("--max-scalar-bits", type=int, default=4096,
+                             help="bound exact target and marginal coefficient sizes (default: 4096)")
     for command in (target, check, calibrate):
         command.add_argument("--statistics", choices=REFERENCE_STATISTICS, default="fermionic")
     args = parser.parse_args(argv)
     try:
-        if args.command == "target":
-            record = target_to_dict(reference_target(statistics=args.statistics))
-        else:
-            try:
-                data = read_json(args.file, max_file_bytes=args.max_file_bytes)
-            except (OverflowError, MemoryError) as error:
-                raise ValueError("The --max-file-bytes limit is too large to read safely") from error
-            if args.command in ("score", "calibrate"):
-                supplied = _reference_target_from_dict(
-                    data, max_bytes=args.max_file_bytes, max_scalar_bits=args.max_scalar_bits)
-                if args.command == "score":
-                    record = five_route_score(supplied, max_scalar_bits=args.max_scalar_bits).to_dict()
-                else:
-                    record = assess_five_route_calibration(supplied, statistics=args.statistics).to_dict()
-            else:
-                supplied = target_from_dict(data, max_bytes=args.max_file_bytes)
-                record = compare_reference(supplied, statistics=args.statistics)
+        record = _run(args)
     except (OSError, ValueError, TypeError) as error:
         parser.error(str(error))
     print(json.dumps(record, ensure_ascii=True, allow_nan=False,
