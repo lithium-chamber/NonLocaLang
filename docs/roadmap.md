@@ -120,6 +120,10 @@ at Alice in the two routes is individually feasible in each branch and jointly
 impossible. A shared deterministic response gives a positive control. This
 rational experiment isolates the information constraint in the
 [fermionic rewiring experiment](https://arxiv.org/abs/2606.12363v1).
+The [shared classical parity test](wiring-parity.md) searches for
+contradictions with total failure probability below one. Its five-route
+example separates branch feasibility from joint compatibility even when
+every equal-view marginal agrees.
 A [fixed six-mode reference](fermion-reference.md) evaluates the graded
 route action and algebraic measurements of the specified strategy.
 [Calibration replay](fermion-reference.md#independent-replay-of-a-saved-calibration)

@@ -46,7 +46,9 @@ two feasible individual branches with an incompatible joint target.
 
 A strategy that exactly matches every branch proves compatibility. A marginal
 contradiction disproves it. Other outcomes remain unknown. In particular, a
-proposed strategy can miss a target that another strategy realizes. Assessment
+proposed strategy can miss a target that another strategy realizes. A separate
+[shared parity search](wiring-parity.md) can exclude binary targets even
+when every equal-view marginal agrees. Assessment
 records bind the resource, target, and existential query; replay uses the
 target and the actual strategy tables.
 
