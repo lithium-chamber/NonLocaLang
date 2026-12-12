@@ -2,7 +2,8 @@
 from dataclasses import dataclass, field
 
 from ..core.resources import Resource, ResourceSpec
-from .resources import forces_product, includes, linear_model
+from ..core.value_reductions import forces_product
+from .resources import includes, linear_model
 from .types import DimensionGapInterval, DimensionInterval
 
 _DETERMINISTIC_CHECKERS = ('deterministic_score.v1', 'local_enumeration_replay.v1')
