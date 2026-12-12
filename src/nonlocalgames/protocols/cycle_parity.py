@@ -108,3 +108,62 @@ def cycle_parity_quarter_strategy() -> ClassicalWiringStrategy:
         for i, j in product(range(3), repeat=2)
     }
     return _copied_strategy(_ARENA, 4, responses)
+
+
+def _biased_laws(p):
+    q = 1 - p
+    # Unconditional probabilities of an AB correction on 00 and 11.
+    # Their sum is pq and q*u + p*v = (q³ + p³)/2.
+    u, v = (1 - p - p*p) / 2, (3*p - 1 - p*p) / 2
+    if not (0 <= u <= q*q and 0 <= v <= p*p):
+        raise ValueError("Invalid conditional correction probabilities")
+
+    def copy_law(masses):
+        return tuple(mass if k == s else 0
+                     for k, mass in enumerate(masses) for s in range(len(masses)))
+
+    # A copies (mark, coin, fair bit). B and C copy (mark, fair bit).
+    alice = tuple(weight * outcome / 2
+                  for weight, trigger in ((q, u / (q*q)), (p, v / (p*p)))
+                  for outcome in (1 - trigger, trigger) for _ in range(2))
+    other = copy_law((q/2, q/2, p/2, p/2))
+    return copy_law(alice), other, other
+
+
+def _biased_output(i, j, kept, incoming):
+    if i == j:
+        return 0
+    s_i, b_i = divmod(kept, 2)
+    s_j, b_j = divmod(incoming, 2)
+    coin = 0
+    if i == 0:
+        s_i, coin = divmod(s_i, 2)
+    elif j == 0:
+        s_j, coin = divmod(s_j, 2)
+    correction = coin if {i, j} == {0, 1} and s_i == s_j else 0
+    if j == (i + 1) % 3:
+        correction ^= 1 ^ int(s_i == 1 and s_j == 0)
+    return b_i ^ b_j ^ correction
+
+
+def cycle_parity_biased_strategy(p="2/5") -> ClassicalWiringStrategy:
+    """Realize error p(1−p) with independent origins and biased neighbor marks.
+
+    The clockwise probability p is rational in [(3−√5)/2, 1/2]. A's
+    copied coin controls the same correction in both directions of AB.
+    It cancels on a transposition, so each pair still errs exactly on a
+    mutual mark. The two three-cycle errors differ only when all marks
+    agree. The correction splits that event into equal probability halves.
+    """
+    p = parse_rational(p)
+    if not 0 < p <= Fraction(1, 2) or p * (1 - p) * (5 - 2*p) < 1:
+        raise ValueError("Require 0 < p <= 1/2 and p(1-p)(5-2p) >= 1")
+    if p == Fraction(1, 2):
+        return cycle_parity_quarter_strategy()
+    sizes = (8, 4, 4)
+    responses = {
+        (i, j): tuple(int(a == _biased_output(i, j, k, s))
+                      for k, s, a in product(range(sizes[i]), range(sizes[j]), range(2)))
+        for i, j in product(range(3), repeat=2)
+    }
+    return ClassicalWiringStrategy(_ARENA, sizes, sizes, _biased_laws(p), responses)
