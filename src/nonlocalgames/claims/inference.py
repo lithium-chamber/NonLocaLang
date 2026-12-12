@@ -3,11 +3,12 @@ from hashlib import sha256
 
 from ..core.identity import canonical_json, resource_id, verifier_id
 from ..core.scalar_wire import scalar_string
-from .resources import includes, is_standard
+from .resources import includes, linear_model
 from .admission import verify_evidence_bundle
 from .dimensions import dimension_interval, dimension_only
 from .types import (ClaimAssessment, ClaimIssue, DimensionClaimAssessment,
-                    ExecutionStatus, GapClaim, TruthStatus, ValueClaim, ValueRelation,
+                    ExecutionStatus, GapClaim, ReducedClaimAssessment, ReducedInterval,
+                    TruthStatus, ValueClaim, ValueRelation,
                     VerificationBudget)
 
 
@@ -28,26 +29,6 @@ def claim_id(game, claim):
 def _failure(game, claim, code, message, evidence_id=None):
     return ClaimAssessment(claim_id(game, claim), verifier_id(game), TruthStatus.UNKNOWN, code,
                            issues=(ClaimIssue(code, message, evidence_id),))
-
-
-def _prepare(game, claim, artifacts, budget):
-    budget = VerificationBudget() if budget is None else budget
-    if not isinstance(budget, VerificationBudget):
-        raise TypeError('Expected VerificationBudget')
-    resources = (claim.resource,) if isinstance(claim, ValueClaim) else (claim.higher, claim.lower)
-    if any(not is_standard(r) for r in resources):
-        return _failure(game, claim, ExecutionStatus.UNSUPPORTED,
-                        'Claim inference currently covers only the standard unrestricted resource chain')
-    if isinstance(claim, GapClaim) and not includes(claim.higher.kind, claim.lower.kind):
-        return _failure(game, claim, ExecutionStatus.UNSUPPORTED,
-                        'This gap claim does not follow the supported resource inclusion order')
-    bundle = verify_evidence_bundle(game, artifacts, budget=budget)
-    if bundle.execution != ExecutionStatus.COMPLETED:
-        return ClaimAssessment(claim_id(game, claim), bundle.game_id, TruthStatus.UNKNOWN,
-            bundle.execution, bundle.intervals, bundle.verified_evidence, bundle.numerical_hints,
-            bundle.derivation, bundle.issues, bundle.checks)
-    return ({i.resource: i for i in bundle.intervals}, bundle.derivation,
-            bundle.verified_evidence, bundle.numerical_hints, bundle.checks)
 
 
 def _threshold_verdict(claim, interval):
@@ -86,36 +67,74 @@ def _dimension_value(game, claim, artifacts, budget):
                                     execution=ExecutionStatus.COMPLETED, intervals=(interval,), derivation=rules)
 
 
+def _gap_verdict(threshold, high, low):
+    if high.lower is not None and low.upper is not None and high.lower - low.upper > threshold:
+        return TruthStatus.PROVED
+    if high.upper is not None and low.lower is not None and high.upper - low.lower <= threshold:
+        return TruthStatus.DISPROVED
+    return TruthStatus.UNKNOWN
+
+
+def _assess_linear(game, claim, artifacts, budget):
+    if budget is not None and not isinstance(budget, VerificationBudget):
+        raise TypeError('Expected VerificationBudget')
+    resources = (claim.resource,) if isinstance(claim, ValueClaim) else (claim.higher, claim.lower)
+    models = tuple(linear_model(r, game.scenario.parties) for r in resources)
+    if None in models:
+        return _failure(game, claim, ExecutionStatus.UNSUPPORTED,
+                        'No supported linear value rule for this resource and scenario')
+    kinds = tuple(kind for kind, _ in models)
+    if isinstance(claim, GapClaim) and not includes(*kinds):
+        return _failure(game, claim, ExecutionStatus.UNSUPPORTED,
+                        'This gap claim does not follow the supported resource inclusion order')
+
+    # The original envelopes always pass through ordinary proof admission.
+    # Only the requested value intervals are eligible for reduction.
+    bundle = verify_evidence_bundle(game, artifacts, budget=budget)
+    reduced = any(rule != 'standard_value.v1' for _, rule in models)
+    rules = bundle.derivation
+    truth = TruthStatus.UNKNOWN
+    intervals = bundle.intervals
+    if bundle.execution == ExecutionStatus.COMPLETED:
+        bounds = {i.resource: i for i in bundle.intervals}
+        intervals = tuple(bounds[kind] for kind in kinds)
+        if isinstance(claim, ValueClaim):
+            truth = _threshold_verdict(claim, intervals[0])
+        elif kinds[0] == kinds[1]:
+            truth = TruthStatus.DISPROVED
+            rules += ('equal_reduced_values_gap_zero.v1' if reduced else 'identical_resource_gap_zero',)
+        else:
+            truth = _gap_verdict(claim.threshold, *intervals)
+
+    receipt = dict(claim_id=claim_id(game, claim), game_id=bundle.game_id, truth=truth,
+                   execution=bundle.execution, verified_evidence=bundle.verified_evidence,
+                   numerical_hints=bundle.numerical_hints, issues=bundle.issues, checks=bundle.checks)
+    if not reduced:
+        return ClaimAssessment(**receipt, intervals=intervals, derivation=rules)
+
+    identifiers = tuple(map(resource_id, resources))
+    scoped = ()
+    if bundle.execution == ExecutionStatus.COMPLETED:
+        scoped = tuple(ReducedInterval(
+            resource=r.kind, target_resource_id=identifier, value_model=kind, rule=rule,
+            lower=bound.lower, upper=bound.upper, lower_refs=bound.lower_refs, upper_refs=bound.upper_refs,
+        ) for r, identifier, (kind, rule), bound in zip(resources, identifiers, models, intervals, strict=True))
+        rules += tuple(f'value:{index}:{interval.rule}' for index, interval in enumerate(scoped))
+    return ReducedClaimAssessment(**receipt, intervals=scoped, derivation=rules,
+                                  target_resource_ids=identifiers)
+
+
 def assess_value(game, claim, artifacts=(), *, budget=None):
-    """Resolve a threshold claim under a standard resource or explicit local dimension bounds."""
+    """Resolve a threshold under a standard model, a linear reduction or a dimension cap."""
     if not isinstance(claim, ValueClaim):
         raise TypeError('Expected ValueClaim')
     if dimension_only(claim.resource):
         return _dimension_value(game, claim, artifacts, budget)
-    prepared = _prepare(game, claim, artifacts, budget)
-    if isinstance(prepared, ClaimAssessment):
-        return prepared
-    intervals, rules, proofs, hints, checks = prepared
-    interval = intervals[claim.resource.kind]
-    return ClaimAssessment(claim_id(game, claim), verifier_id(game), _threshold_verdict(claim, interval),
-        ExecutionStatus.COMPLETED, (interval,), proofs, hints, rules, checks=checks)
+    return _assess_linear(game, claim, artifacts, budget)
 
 
 def assess_gap(game, claim, artifacts=(), *, budget=None):
-    """For a strict gap, prove L_high-U_low>epsilon or disprove U_high-L_low<=epsilon."""
+    """Compare strict gaps using the proved linear values of the original contracts."""
     if not isinstance(claim, GapClaim):
         raise TypeError('Expected GapClaim')
-    prepared = _prepare(game, claim, artifacts, budget)
-    if isinstance(prepared, ClaimAssessment):
-        return prepared
-    intervals, rules, proofs, hints, checks = prepared
-    high, low = intervals[claim.higher.kind], intervals[claim.lower.kind]
-    truth = TruthStatus.UNKNOWN
-    if claim.higher.kind == claim.lower.kind:
-        truth, rules = TruthStatus.DISPROVED, rules + ('identical_resource_gap_zero',)
-    elif high.lower is not None and low.upper is not None and high.lower - low.upper > claim.threshold:
-        truth = TruthStatus.PROVED
-    elif high.upper is not None and low.lower is not None and high.upper - low.lower <= claim.threshold:
-        truth = TruthStatus.DISPROVED
-    return ClaimAssessment(claim_id(game, claim), verifier_id(game), truth,
-        ExecutionStatus.COMPLETED, (high, low), proofs, hints, rules, checks=checks)
+    return _assess_linear(game, claim, artifacts, budget)

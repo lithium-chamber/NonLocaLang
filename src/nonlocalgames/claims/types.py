@@ -96,6 +96,14 @@ class CertifiedInterval:
 
 
 @dataclass(frozen=True, kw_only=True)
+class ReducedInterval(CertifiedInterval):
+    """Bounds transported by equality of linear values to one fully scoped target."""
+    target_resource_id: str
+    value_model: Resource
+    rule: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class DimensionInterval(CertifiedInterval):
     """An interval on the value with specified upper bounds on each local dimension."""
     target_resource_id: str
@@ -169,6 +177,13 @@ class DimensionClaimAssessment(ClaimAssessment):
     target_resource_id: str
     local_dimensions: tuple[int, ...]
     schema: str = field(default='nonlocalgames.dimension_claim_assessment.v1', init=False)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ReducedClaimAssessment(ClaimAssessment):
+    """Target IDs and intervals follow the original order in the claim definition."""
+    target_resource_ids: tuple[str, ...]
+    schema: str = field(default='nonlocalgames.reduced_claim_assessment.v1', init=False)
 
 
 class EvidenceError(ValueError):

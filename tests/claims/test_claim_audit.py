@@ -144,17 +144,22 @@ def test_saved_certificate_replay_does_not_call_lp_optimization(monkeypatch):
     assert result.truth == TruthStatus.PROVED and result.execution == ExecutionStatus.COMPLETED
 
 
-def test_wrong_source_kind_and_restricted_claims_stay_unsupported():
+def test_wrong_source_kind_and_unjustified_restrictions_stay_unsupported():
     game = chsh()
     payload = _ns(game).payload
     wrong_source = make_evidence(game, QUANTUM, EvidenceKind.NONSIGNALLING_LP, payload)
     result = assess_value(game, ValueClaim(QUANTUM, 'at_most', 1), [wrong_source])
     assert result.truth == TruthStatus.UNKNOWN and result.execution == ExecutionStatus.UNSUPPORTED
-    for resource in (ResourceSpec('quantum_finite', (2, 2), state_constraint='product'),
+    for resource in (ResourceSpec('quantum_finite', (2, 2), state_constraint='ppt', ppt_cuts=((0,),)),
                      ResourceSpec('quantum_finite', measurement_class='projective'),
-                     ResourceSpec('local', shared_randomness='forbidden')):
+                     ResourceSpec('quantum_finite', shared_randomness='forbidden')):
         result = assess_value(game, ValueClaim(resource, 'at_least', '3/4'), [_local(game)])
         assert result.truth == TruthStatus.UNKNOWN and result.execution == ExecutionStatus.UNSUPPORTED
+
+    for resource in (ResourceSpec('quantum_finite', (2, 2), state_constraint='product'),
+                     ResourceSpec('local', shared_randomness='forbidden')):
+        result = assess_value(game, ValueClaim(resource, 'at_least', '3/4'), [_local(game)])
+        assert result.truth == TruthStatus.PROVED and result.execution == ExecutionStatus.COMPLETED
 
 
 def test_evidence_binding_preserves_sampler_and_ignores_display_name_only():
