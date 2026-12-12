@@ -115,6 +115,16 @@ def verify_artifact(game, artifact, *, budget=None):
                 raise EvidenceError(ExecutionStatus.BUDGET_EXCEEDED, str(error), identifier) from error
             return EvidenceCheck(identifier, resource.kind, result.value, None, 'rational_quantum_strategy.v1',
                                  attained_score=result.value, actual_dimensions=tuple(result.diagnostics['actual_local_dimensions']))
+        if artifact.kind == EvidenceKind.BINARY_SOS:
+            if resource.kind != Resource.QUANTUM_COMMUTING:
+                raise EvidenceError(ExecutionStatus.UNSUPPORTED,
+                                    'Binary SOS requires the commuting upper-bound model', identifier)
+            from ..certificates.binary_sos import verify_binary_sos
+            try:
+                upper = verify_binary_sos(game, payload, budget=budget)
+            except EvidenceError as error:
+                raise EvidenceError(error.issue.code, error.issue.message, identifier) from error
+            return EvidenceCheck(identifier, resource.kind, None, upper, 'rational_binary_sos.v1')
         if artifact.kind == EvidenceKind.XOR_PRIMAL:
             if resource.kind != Resource.QUANTUM_FINITE:
                 raise EvidenceError(ExecutionStatus.UNSUPPORTED,

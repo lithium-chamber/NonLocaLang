@@ -19,6 +19,7 @@ class EvidenceKind(StrEnum):
     NONSIGNALLING_LP = "nonsignalling_lp"
     XOR_DUAL = "xor_dual"
     XOR_PRIMAL = "xor_primal"
+    BINARY_SOS = "binary_sos"
     NUMERICAL_HINT = "numerical_hint"
     QUANTUM_STRATEGY = "quantum_strategy"
 
