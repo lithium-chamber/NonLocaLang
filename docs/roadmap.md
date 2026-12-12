@@ -80,6 +80,9 @@ an exact decision. The measurement effects determine a target expectation
 on every density matrix precisely when their span together with the identity
 contains the target. The [two-bit controls](type2-diagnostics.md#decide-recovery-without-supplying-the-state)
 exercise both certificate types.
+For complete calibrated POVMs, the [least-setting test](measurement-settings.md)
+can also certify that every sufficient design from a given list contains
+a particular subset, or exhibit sufficient alternatives whose intersection fails.
 
 The initial claim engine covers the unrestricted standard resource inclusion
 chain. More restrictive resource contracts remain available to the analysis

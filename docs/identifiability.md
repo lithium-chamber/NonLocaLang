@@ -104,3 +104,6 @@ reconstruction function on this state domain, including nonlinear ones.
   yields no identifiability verdict.
 - [Type 2 diagnostics](type2-diagnostics.md) instantiate this generic test
   on joint dimension 16 with 64 or 96 calibrated outcome probabilities.
+- For complete POVMs, [setting selection](measurement-settings.md)
+  checks whether a least sufficient subset exists and which measurements
+  it requires.

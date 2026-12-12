@@ -160,3 +160,8 @@ settings admit a pair with overlaps 1/32 and 3/32. These pairs need not
 produce the same tables as the earlier 7/10 and 4/5 example. The positive
 certificate in the calibrated case proves one operator identity that
 works for every state. Its coefficients need not be unique.
+
+The [least-setting calculation](measurement-settings.md#the-least-type-2-readout)
+reduces the six setting pairs to ZZ, parity-X and parity-Y. Omitting any
+one of these three permits different target fidelities even when all five
+remaining settings are available.
