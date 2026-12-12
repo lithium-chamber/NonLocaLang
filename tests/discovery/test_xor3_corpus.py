@@ -1,8 +1,11 @@
 import json
+from hashlib import sha256
 
 import pytest
 
-from nonlocalgames.claims import evidence_to_dict, make_evidence
+from nonlocalgames.claims import VerificationBudget, assess_gap, evidence_to_dict, make_evidence
+from nonlocalgames.claims.types import EvidenceError
+from nonlocalgames.core.identity import canonical_json
 from nonlocalgames.core.resources import ResourceSpec
 from nonlocalgames.discovery import xor3_corpus as corpus
 from nonlocalgames.discovery.xor3 import xor3_game
@@ -16,7 +19,8 @@ def _archive_prefix():
         **corpus._HEADER,
         'representatives': [{'mask': mask, 'evidence': [evidence_to_dict(a) for a in arts]}
                             for mask, arts in representatives.items()],
-        'members': [corpus._checked_member(0, representatives)] + [{'mask': i} for i in range(1, 512)],
+        'members': [corpus._replay_member(0, representatives, VerificationBudget())[0]]
+                   + [{'mask': i} for i in range(1, 512)],
     }
 
 
@@ -70,6 +74,30 @@ def test_bounded_archive_and_unique_json_fields(tmp_path):
         corpus.replay_xor3_corpus(path, max_file_bytes=5)
     with pytest.raises(ValueError, match='Duplicate'):
         corpus.replay_xor3_corpus(path)
+
+
+def test_transported_member_keeps_replayable_raw_evidence_and_source_ids():
+    source = representative_evidence(1)
+    row, member = corpus._replay_member(256, {1: source}, VerificationBudget())
+    assert member.mask == 256 and member.representative == 1 and member.orbit_id == row['orbit_id']
+    assert member.game == xor3_game(256)
+    assert member.member_id == 'nonlocalgames.xor3_member.v1:' + sha256(canonical_json(row).encode()).hexdigest()
+    assert member.source_evidence_ids == tuple(a.artifact_id for a in source)
+    assert row['target_evidence_ids'] == [a.artifact_id for a in member.artifacts]
+    assert set(member.source_evidence_ids).isdisjoint(row['target_evidence_ids'])
+    assert assess_gap(member.game, member.claim, member.artifacts) == member.assessment
+    assert member.assessment.truth == 'proved'
+
+
+@pytest.mark.parametrize('limits', [
+    {'max_artifacts': 1}, {'max_artifact_bytes': 32}, {'max_strategies': 1}, {'max_matrix_size': 5},
+])
+def test_load_applies_local_budget_before_accepting_first_record(tmp_path, limits):
+    path = tmp_path / 'corpus.json'
+    path.write_text(json.dumps(_archive_prefix()), encoding='utf-8')
+    with pytest.raises(EvidenceError) as exc:
+        corpus.load_xor3_corpus(path, budget=VerificationBudget(**limits))
+    assert exc.value.issue.code == 'budget_exceeded'
 
 
 def test_failed_write_preserves_prior_archive(tmp_path):
