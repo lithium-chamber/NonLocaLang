@@ -124,9 +124,8 @@ Use the types exported from `nonlocalgames.protocols.interactive` and
 `TwoRoundProtocol(reference_dimension, message_dimension, cases, second_message_dimension=1)`
 fixes the dimensions of R_keep, Q1 and Q2 across all cases. The default Q2
 dimension of 1 preserves the original R ⊗ Q state, memory-only final POVM,
-and transcript. This compatibility applies to the Python constructors and
-in-memory replay. Pickles are not a supported storage or interchange format
-across versions; reconstruct saved protocols using the current constructors.
+and transcript. Use the [versioned JSON experiment](interactive-files.md)
+for portable replay. Python pickles have no compatibility guarantee.
 
 All input tables are explicit tuples; classical labels are nonnegative 31-bit
 Python integers. Probabilities/weights use integers, Fractions, or canonical
@@ -165,7 +164,8 @@ exist on entry, and intermediate exact arithmetic/Schur elimination can grow.
 
 The checker interprets trusted Python data; it is not an isolation boundary
 for arbitrary Python, monkey-patched objects or malicious construction code.
-There are no strategy callbacks or untrusted-file decoder. This slice has one
+The [file decoder](interactive-files.md) reconstructs a fixed typed schedule
+without callbacks. This slice has one
 prover, one initial preparation, a classical follow-up that can include a
 second prepared wire, and a verifier reference measured at the end. It has no
 independent multi-prover dispatch, undeclared persistent quantum memory or

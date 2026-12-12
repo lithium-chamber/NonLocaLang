@@ -23,6 +23,8 @@ In [Alice-then-Bob replay](docs/two-prover-replay.md), only Bob's delivered
 question selects his measurement, even when the verifier chose it from Alice's reply.
 Its [typed event form](docs/two-prover-events.md) can also require that the delivered
 question was fixed by the private case, without restricting the verifier's scoring rule.
+Both schedules have a [portable JSON format and replay command](docs/interactive-files.md)
+with separate verifier and strategy identities.
 
 ## Quick start
 

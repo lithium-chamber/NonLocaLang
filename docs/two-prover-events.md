@@ -109,5 +109,7 @@ lowering and the existing exact backend. The eleven syntax events do not
 consume eleven transcript leaves. All the original input-shape, row-completeness,
 physicality and size checks still apply, including the two-party limit.
 
-There is no callback, arbitrary scheduling, file decoder or CLI here. The
-checks constrain this trusted Python data model, not its construction code.
+The [JSON representation and CLI](interactive-files.md) retain the distinction
+between these two question declarations. Neither supports callbacks or
+arbitrary scheduling. These checks constrain the supplied program. They
+cannot isolate Python construction code.

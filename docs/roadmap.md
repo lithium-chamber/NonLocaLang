@@ -52,8 +52,10 @@ input resolves for the smaller separation.
 The [dimension-bounded threshold rule](claims.md#dimension-bounded-thresholds) uses an attained finite-dimensional score
 when the verified witness fits every dimension bound and satisfies all other target
 restrictions. Value reductions for product or particular PPT contracts need
-separate proofs. The [two-round replay](interactive-replay.md) checks a bounded
-trusted-interface strategy without a new dependency. Broader NPA, quantum
+separate proofs. The [two-round replay](interactive-replay.md) and
+[Alice-then-Bob replay](two-prover-replay.md) check bounded trusted-interface
+strategies. Their [portable files](interactive-files.md) preserve the question
+rule and the roles of the prepared registers. Broader NPA, quantum
 inflation, and additional trusted/sequential interfaces are selected when a
 discovery experiment requires them.
 

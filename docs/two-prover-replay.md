@@ -104,7 +104,8 @@ strategy. There are no additional prover-owned preshared states or hidden
 communication devices, adaptive quantum preparations, intermediate verifier
 channels, callbacks, arbitrary event programs, or strategy optimization here.
 The checker does not certify noncommunication in an experiment, self-testing,
-or a circuit-depth bound. There is no serialized protocol format or CLI.
+or a circuit-depth bound. The [interactive file format and CLI](interactive-files.md)
+preserve the declared local roles and question rule.
 
 Run the local-view, admission and independent complex-state checks with:
 
