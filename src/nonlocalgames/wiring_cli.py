@@ -72,6 +72,10 @@ def main(argv=None):
     check.add_argument("--strategy", type=Path, help="joint preparations and shared local responses")
     check.add_argument("--max-file-bytes", type=int, default=8_000_000)
     check.add_argument("--max-work", type=int, default=10_000_000)
+    boundary = commands.add_parser(
+        "cycle-boundary", help="check the independent-source obstruction at five equal errors of 1/5")
+    boundary.add_argument("target", type=Path)
+    boundary.add_argument("--max-file-bytes", type=int, default=8_000_000)
     parity = commands.add_parser(
         "parity", help="search for or verify a binary wiring parity obstruction",
         description="A verified contradiction disproves joint classical compatibility. "
@@ -95,11 +99,16 @@ def main(argv=None):
         else:
             target = target_from_dict(_read(args.target, args.max_file_bytes),
                                       max_bytes=args.max_file_bytes)
-            strategy = None
-            if args.strategy is not None:
-                data = _read(args.strategy, args.max_file_bytes)
-                strategy = classical_from_dict(target.arena, data)
-            record = wiring_assessment_to_dict(assess_wiring(target, strategy=strategy, max_work=args.max_work))
+            if args.command == "cycle-boundary":
+                from .protocols.cycle_boundary import check_cycle_boundary
+                record = check_cycle_boundary(target)
+            else:
+                strategy = None
+                if args.strategy is not None:
+                    data = _read(args.strategy, args.max_file_bytes)
+                    strategy = classical_from_dict(target.arena, data)
+                record = wiring_assessment_to_dict(
+                    assess_wiring(target, strategy=strategy, max_work=args.max_work))
     except (ValueError, TypeError, OSError) as error:
         parser.error(str(error))
     print(json.dumps(record, indent=2, allow_nan=False))

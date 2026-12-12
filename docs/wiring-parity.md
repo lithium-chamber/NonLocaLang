@@ -54,6 +54,43 @@ for the existence of one classical strategy, with total error $1/2$.
 The same proof works at any $0\le\delta<1/5$ after binding it to the
 new target. At equality the strict comparison is inconclusive.
 
+## What happens at one fifth
+
+The boundary separates **independent finite classical sources** from
+their external convex hull. Run the two tests on exactly the same input.
+
+```sh
+nonlocalgames wiring example cycle-parity --error 1/5 > output/wiring/endpoint.json
+nonlocalgames wiring parity output/wiring/endpoint.json
+nonlocalgames wiring cycle-boundary output/wiring/endpoint.json
+```
+
+Parity search returns `unknown`. The separate saturation rule returns
+`disproved` for independent classical compatibility. The
+[five-route proof](../report/sections/19_cycle_parity.tex) uses two facts
+that a general joint assignment can violate. Independence makes every
+triple of supported local origins possible and gives each rectangular
+event the product of its marginal masses.
+
+If the five error probabilities each equal 1/5, exactly one test must fail
+on every draw. At each site, atoms involved in a failed pair with one
+neighbor cannot also be involved in a failure with the other. The
+[component and rectangle argument](../report/sections/cycles/endpoint.tex)
+then forces one triangle's failure probability to exceed 1/5. The task
+checker verifies all five rates from the raw behavior and repeats the
+final rational calculation over 366 boxes. An [integer cross-check](../tests/protocols/test_cycle_boundary_arithmetic.py)
+clears denominators and checks every box. The graph argument remains a
+mathematical premise of the checker. The minimum box estimate is conditional
+on exact saturation and cannot be read as a noise threshold.
+
+With an extra shared selector, the five components returned by
+`nonlocalgames.protocols.cycle_mixture.cycle_parity_mixture()` realize the
+entire target when mixed uniformly. Each component fails just one route.
+[Exact enumeration](../tests/protocols/test_cycle_mixture.py) checks all 40
+probabilities. Choosing components independently at each laboratory gives
+different data. A single component already achieves average success 4/5
+over uniform routes, so testing only that average would miss the separation.
+
 ## A joint realization at one quarter
 
 ```sh

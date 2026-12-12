@@ -124,6 +124,9 @@ The [shared classical parity test](wiring-parity.md) searches for
 contradictions with total failure probability below one. Its five-route
 example separates branch feasibility from joint compatibility even when
 every equal-view marginal agrees.
+At [five equal errors of one fifth](wiring-parity.md#what-happens-at-one-fifth),
+independence excludes the target even though a uniform external mixture
+of five feasible strategies matches all of its probabilities.
 A [fixed six-mode reference](fermion-reference.md) evaluates the graded
 route action and algebraic measurements of the specified strategy.
 [Calibration replay](fermion-reference.md#independent-replay-of-a-saved-calibration)
