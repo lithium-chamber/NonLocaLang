@@ -43,6 +43,12 @@ XOR3 corpora. Complementary proofs of the same claim can be submitted
 together for fresh verification. Other families need explicit admission
 and replay rules before they can participate.
 
+The [coupled tilted fixtures](coupled-tilted.md) use the
+[binary sum-of-squares checker](binary-sos.md) for exact non-XOR upper
+bounds. Their independent finite strategies attain both bounds. Joint
+catalog replay settles a strict one-millionth gap that neither standalone
+input resolves for the smaller separation.
+
 The [dimension-bounded threshold rule](claims.md#dimension-bounded-thresholds) uses an attained finite-dimensional score
 when the verified witness fits every dimension bound and satisfies all other target
 restrictions. Value reductions for product or particular PPT contracts need

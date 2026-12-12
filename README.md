@@ -76,6 +76,7 @@ probabilities and payoffs require explicit conversion, so rounding is never hidd
 | Nonsignalling LP | Any party count, including promised questions | Numerical solve; optional exact rational primal/dual certification |
 | NPA `1`, `1+AB` | Bipartite, arbitrary finite alphabets | Numerical outer-relaxation optimum |
 | XOR SDP and certificate | Bipartite binary outputs, parity-only sampled rewards | Numerical screening, exact rational Gram lower witnesses and dual upper bounds |
+| [Binary Bell SOS](docs/binary-sos.md) | Two parties, two outcomes, degree-two rational factors | Exact commuting upper bounds, including [coupled tilted games](docs/coupled-tilted.md) |
 | Quantum strategy evaluator | Finite tensor-product state and POVMs | Numerically validated witness and score |
 | Restricted quantum search | Multipartite dimensions, fixed/PPT states; POVMs or binary projectors | Seeded heuristic; restrictions rechecked on witnesses |
 | Fixed-measurement state optimization | Any party count; optional PPT cuts | Numerical state-block optimum and repaired witness |
