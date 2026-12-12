@@ -101,6 +101,21 @@ def _ambiguous_pair(unit, direction, b):
     return Ambiguity(subtract(center, delta, budget=b), add(center, delta, budget=b))
 
 
+def _propose(task, unit, b, solver):
+    # A settings search may reuse the work counter across successive subproblems.
+    solver.basis.clear()
+    solver.insert(unit, 0)
+    for i, effect in enumerate(task.effects, 1):
+        solver.insert(effect, i)
+    combination = {}
+    residual = solver.reduce(task.target, combination)
+    if residual:
+        return _ambiguous_pair(unit, solver.direction(min(residual)), b)
+    # The residual represents T + sum_j combination[j] * measurement[j].
+    weights = tuple(-combination.get(j, Fraction(0)) for j in range(len(task.effects)+1))
+    return Recovery(weights[0], weights[1:])
+
+
 def decide_identifiability(task: ReadoutTask, *, budget=None, max_updates=2_000_000) -> ReadoutResult:
     """Decide whether the ordered effects determine the target mean for every state.
 
@@ -110,15 +125,4 @@ def decide_identifiability(task: ReadoutTask, *, budget=None, max_updates=2_000_
     b = coerce_budget(budget)
     solver = _Elimination(b, positive_budget(max_updates, "max_updates"))
     unit = _admit(task, b)
-    solver.insert(unit, 0)
-    for i, effect in enumerate(task.effects, 1):
-        solver.insert(effect, i)
-    combination = {}
-    residual = solver.reduce(task.target, combination)
-    if residual:
-        certificate = _ambiguous_pair(unit, solver.direction(min(residual)), b)
-    else:
-        # The residual represents T + sum_j combination[j] * measurement[j].
-        weights = tuple(-combination.get(j, Fraction(0)) for j in range(len(task.effects)+1))
-        certificate = Recovery(weights[0], weights[1:])
-    return _check(task, certificate, unit, b)
+    return _check(task, _propose(task, unit, b, solver), unit, b)
