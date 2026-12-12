@@ -1,0 +1,114 @@
+\subsection{A quantitative worst-route obstruction}\label{sec:cycle-radius}
+
+\begin{proposition}\label{prop:cycle-radius}
+In every finite independent classical strategy for the five tests, at
+least one failure probability exceeds $1/5+10^{-9}$.
+\end{proposition}
+\begin{proof}
+Suppose all five rates are at most $1/5+\epsilon$, where $\epsilon=10^{-9}$.
+Write $N$ for the number of simultaneous failures on a draw.
+
+\paragraph{Reduce the supports.}
+Fix the response functions and the other two laws. Four of the five
+failure rates can depend on the current site's law, namely the two incident
+pairs and the two triangles. They are linear in the atom masses.
+Preserve normalization and three of these four rates. If the support has
+more than four atoms, some nonzero direction preserves all four linear
+constraints. Choose its sign to make the remaining rate nonincreasing.
+The direction sums to zero, so one can move along it up to the first
+vanishing mass. Repeat at each site until each has at most four atoms.
+All five upper bounds survive. This step need not preserve the full
+conditional distributions.
+
+\paragraph{Delete exceptional atoms.}
+The count $N$ is odd, so the compressed model has
+\[
+ \Pr[N\ge3]\le\frac{\mathbb E N-1}{2}\le \eta:=5\epsilon/2.
+\]
+Every rate is at least $1/5-4\epsilon$ by the other four upper bounds.
+While some remaining triple has at least three failures, delete its
+least-mass atom, always using masses before any deletions.
+If the atom has mass $r$, the original triple has mass at least $r^3$ by
+independence. The selected triples are distinct, hence $\sum r^3\le\eta$.
+For any $k$ of the removed atoms,
+$(\sum r)^3\le k^2\sum r^3\le k^2\eta$ by convexity.
+No site can be emptied since $4^2\eta<1$. There are at most three deletions
+per site. The probability of losing an atom at either of two given sites
+is below $a=9/2000$, and the probability of any loss is below $b=3/500$.
+Indeed $6^2\eta<a^3$ and $9^2\eta<b^3$.
+
+Condition on retention at all sites. The retained laws are independent,
+and exactly one test fails on each remaining triple. The third site has
+no effect on a given pair, so that pair's rate is bounded below using
+only its two sites. Each triangle rate is bounded above using all three.
+The resulting bounds are
+\[
+ \Pr[E_i]\ \ge\ \frac{1/5-4\epsilon-a}{1-a}
+     >d_*:=\frac{157}{800},
+ \qquad
+ \Pr[\text{a specified triangle fails}]
+     \ \le\ \frac{1/5+\epsilon}{1-b}<\frac{161}{800}.
+\]
+
+\paragraph{Apply the rectangle estimate.}
+The proof of Proposition~\ref{prop:five-boundary} used the common pair rate
+only as a lower bound. With $d_*$ in its place the same mark range
+$[1/4,3/4]$ holds since $d_*>3/16$. The relative density still exceeds
+one half because $1-4d_*(1-d_*)<2d_*$. The chosen masses satisfy
+$X_i+Y_i\ge 2d_* /(3/4)>1/2$. The cube and rectangle arguments therefore
+give the same lower bound $F$ on one triangle rate.
+
+Take $n=48$ and $a_i=12,\ldots,35$ in the interval check, keeping boxes
+with $(a_i+1)(n-a_{i+1})\ge n^2d_*$ for every $i$. Use
+$x_i=nd_* /(n-a_{i+1})$ and $y_i=nd_* /(a_{i-1}+1)$.
+Of the $24^3$ boxes, $2244$ remain. Their minimum formal score is
+\[
+ \frac{39463049}{196000000}
+ =\frac{161}{800}+\frac{18049}{196000000},
+\]
+contradicting the triangle upper bound.
+\end{proof}
+
+This is a bound on true probabilities. It provides no sampling confidence
+level. For any target with all five errors $1/5$, every independent model
+has a route whose total variation distance from the target exceeds
+$10^{-9}$, since parity failure is one event on that route.
+
+\subsection{Biased marks and a constructive bound}\label{sec:cycle-biased}
+
+A biased version of the quarter-error realization gives a smaller common
+rate. Set $p_0=(3-\sqrt{5})/2$, choose $p_0\le p\le1/2$ and put $q=1-p$.
+Let each site mark its successor with probability $p$, independently.
+Keep the fair bit differences and the rule for reverse edges. Replace the
+correction on both directions of $AB$ by the same bit $W$. It can be one
+only on equal marks. Set
+\[
+ u=\Pr[W=1,s_A=s_B=0]=\frac{1-p-p^2}{2},\qquad
+ v=\Pr[W=1,s_A=s_B=1]=\frac{3p-1-p^2}{2}.
+\]
+Both are nonnegative on the given interval. Also
+$q^2-u=p^2-v=(1-3pq)/2\ge0$. Alice draws a coin with probability
+$u/q^2$ on mark zero and $v/p^2$ on mark one. She copies this coin
+alongside her mark and fair bit to both ports. Each endpoint of $AB$
+can compute $W$ by taking the coin only when their two marks agree.
+No extra shared selector is used.
+
+In each pair test $W$ cancels or is absent, so the failure probability is
+the mutual-mark probability $pq$. The forward triangle fails with
+probability $u+v=pq$. The reverse triangle toggles that failure precisely
+when all marks agree. This event has mass $p^3+q^3$ and its intersection
+with $W=1$ has mass $qu+pv=(p^3+q^3)/2$. Toggling preserves the failure
+rate. Independent bit differences again give the entire $P_{pq}$.
+
+Let $e_*$ be the infimum over finite independent strategies of the largest
+of the five error probabilities. The support reduction above also applies
+to arbitrary rates, making all five weakly smaller. With at most four atoms
+per site there are finitely many deterministic pair-function tables and
+compact probability simplices. Any such tables are implementable by copying
+local atoms to both ports. Hence the infimum is attained for real laws, and
+\[
+ \frac15+10^{-9}< e_* \le p_0(1-p_0)=\sqrt{5}-2 .
+\]
+The rational implementation can approach the right endpoint from above
+in error by choosing rational $p$ decreasing to $p_0$, subject to its
+scalar budgets. No optimality of this construction is asserted.
