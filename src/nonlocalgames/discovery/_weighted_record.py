@@ -7,13 +7,14 @@ from ..analysis import xor_quantum_value
 from ..certificates.quantum import QUANTUM_LOWER_SCHEMA
 from ..certificates.xor import XOR_DUAL_SCHEMA
 from ..certificates.xor_model import xor_coefficients
-from ..claims import (EvidenceKind, GapClaim, VerificationBudget, assess_gap, assessment_to_dict, claim_id,
-                      evidence_from_dict, evidence_to_dict)
+from ..claims import (EvidenceArtifact, EvidenceKind, GapClaim, VerificationBudget, assess_gap,
+                      assessment_to_dict, claim_id, evidence_from_dict, evidence_to_dict)
 from ..claims.admission import bound_intervals
 from ..claims.serialization import assessment_from_dict
 from ..claims.types import ClaimAssessment, EvidenceError, ExecutionStatus, TruthStatus
 from ..claims.verify import _quantum_policy
 from ..classical.strategy import response_tables
+from ..core.game import Game
 from ..core.identity import JSONBudgetExceeded, VERIFIER_ID_PREFIX, canonical_json, verifier_id
 from ..core.resources import Resource, ResourceSpec
 from ..core.scalar_wire import ScalarBudgetExceeded, parse_rational, scalar_bits, scalar_string
@@ -146,12 +147,18 @@ def generate_member(manifest, k, budget, *, template=None):
     return {**body, 'member_id': _identifier(body)}
 
 
-def _review(binding, result, error, screen):
+def replayed_bounds(result):
+    """Exact local value, quantum bounds and certified gap lower bound, where available."""
     local = _local_value(result)
     lower, upper = None, None
     if result is not None and result.execution == ExecutionStatus.COMPLETED:
         lower, upper = result.intervals[0].lower, result.intervals[0].upper
     gap = None if lower is None or local is None else lower-local
+    return local, lower, upper, gap
+
+
+def _review(binding, result, error, screen):
+    local, lower, upper, gap = replayed_bounds(result)
     return {**{key: binding[key] for key in ('k', 'p', 'claim_id')},
             'truth': 'unknown' if result is None else result.truth.value,
             'execution': error['status'] if result is None else result.execution.value,
@@ -359,17 +366,17 @@ def validate_observed_assessment(manifest, record, artifacts, *, game, budget):
     _check_screen(record['screen'], manifest, low.lower)
 
 
-def verify_member_assessment(manifest, k, record, budget, *,
-                             preserve_incomplete=False) -> tuple[ClaimAssessment | None, dict]:
-    """Return the replayed assessment and review. A generation failure has only a review.
+def replay_member(manifest, k, record, budget, *,
+                  preserve_incomplete=False) -> tuple[Game, tuple[EvidenceArtifact, ...], ClaimAssessment | None]:
+    """Keep the actual replay inputs together with their fresh assessment.
 
     Ledger callers can preserve a returned execution failure and its issues. Exceptions
     raised while decoding or replaying evidence continue to propagate.
     """
-    game, binding = validate_member_binding(manifest, k, record)
+    game, _ = validate_member_binding(manifest, k, record)
     raw, error = record['evidence'], record['generation_error']
     if error is not None:
-        return None, _review(binding, None, error, record['screen'])
+        return game, (), None
     if len(raw) > budget.max_artifacts:
         raise EvidenceError(ExecutionStatus.BUDGET_EXCEEDED, 'Replay exceeds max_artifacts')
     try:
@@ -382,7 +389,7 @@ def verify_member_assessment(manifest, k, record, budget, *,
         validate_observed_assessment(manifest, record, artifacts, game=game, budget=admission_budget(manifest))
     result = assess_gap(game, _CLAIM, artifacts, budget=budget)
     if preserve_incomplete and result.execution != ExecutionStatus.COMPLETED:
-        return result, _review(binding, result, None, record['screen'])
+        return game, artifacts, result
     if result.execution == 'budget_exceeded':
         raise EvidenceError(ExecutionStatus.BUDGET_EXCEEDED, f'Replay budget exhausted at member {k}')
     if result.execution != 'completed':
@@ -390,7 +397,14 @@ def verify_member_assessment(manifest, k, record, budget, *,
     if canonical_json(assessment_to_dict(result)) != canonical_json(record['assessment']):
         raise ValueError(f'Archived claim differs from replay at member {k}')
     _check_screen(record['screen'], manifest, _local_value(result))
-    return result, _review(binding, result, None, record['screen'])
+    return game, artifacts, result
+
+
+def verify_member_assessment(manifest, k, record, budget, *,
+                             preserve_incomplete=False) -> tuple[ClaimAssessment | None, dict]:
+    """Return the replayed assessment and review. A generation failure has only a review."""
+    _, _, result = replay_member(manifest, k, record, budget, preserve_incomplete=preserve_incomplete)
+    return result, _review(record, result, record['generation_error'], record['screen'])
 
 
 def verify_member(manifest, k, record, budget):

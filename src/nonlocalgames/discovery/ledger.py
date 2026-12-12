@@ -17,8 +17,9 @@ import os
 from os import PathLike
 from pathlib import Path
 
-from ..claims import evidence_from_dict
+from ..claims import ClaimAssessment, EvidenceArtifact, GapClaim, evidence_from_dict
 from ..claims.types import ClaimIssue, EvidenceError, ExecutionStatus, TruthStatus, VerificationBudget
+from ..core.game import Game
 from ..core.scalar_wire import parse_rational, scalar_string
 from . import _weighted_record
 from ._checkpoint import MANIFEST_BYTES, MEMBER_BYTES, load_checkpoint
@@ -27,7 +28,7 @@ from .run_manifest import replay_budget, validate_manifest
 __all__ = [
     'Ledger', 'Occurrence', 'QuestionRecord', 'QuestionStatus', 'RunArchive', 'VerifiedFact',
     'join_occurrences', 'ledger_to_dict', 'ledger_to_json', 'load_ledger', 'question_to_dict',
-    'run_to_dict',
+    'run_to_dict', 'WeightedMember', 'load_weighted_members',
 ]
 
 
@@ -498,24 +499,45 @@ def _member_count(members, steps):
     return count
 
 
-def _replayed_scalar(value):
-    if value is None:
-        return None
-    # This canonical text was produced by the verifier from exact arithmetic.
-    # Products and differences can exceed the scalar limits on artifact inputs.
-    return parse_rational(value, canonical=True, max_chars=len(value), max_bits=4 * len(value))
+@dataclass(frozen=True)
+class WeightedMember:
+    """An observation with the exact inputs used for its assessment, if attempted."""
+
+    occurrence: Occurrence
+    game: Game
+    claim: GapClaim
+    artifacts: tuple[EvidenceArtifact, ...]
+    assessment: ClaimAssessment | None
+    budget: VerificationBudget
+
+    def fact(self) -> VerifiedFact | None:
+        """Project a completed assessment onto the weighted ledger's bound fields."""
+        result = self.assessment
+        if result is None or result.execution != ExecutionStatus.COMPLETED:
+            return None
+        local, lower, upper, gap = _weighted_record.replayed_bounds(result)
+        return VerifiedFact(
+            run_id=self.occurrence.run_id, member_id=self.occurrence.member_id,
+            claim_id=result.claim_id, verifier_id=result.game_id,
+            truth=result.truth, execution=result.execution, local_value=local,
+            quantum_lower=lower, quantum_upper=upper, certified_gap_lower=gap,
+            verified_evidence=result.verified_evidence, numerical_hints=result.numerical_hints,
+            derivation=result.derivation,
+        )
 
 
 def _load_observation(manifest, k, record, limit):
-    result, review = None, None
     if limit is None:
         game, _ = _weighted_record.validate_member_binding(manifest, k, record)
+        budget = _weighted_record.admission_budget(manifest)
+        artifacts = tuple(evidence_from_dict(raw, max_bytes=budget.max_artifact_bytes)
+                          for raw in record['evidence'])
+        result = None
         if record['generation_error'] is None:
-            budget = _weighted_record.admission_budget(manifest)
-            artifacts = (evidence_from_dict(raw, max_bytes=budget.max_artifact_bytes) for raw in record['evidence'])
             _weighted_record.validate_observed_assessment(manifest, record, artifacts, game=game, budget=budget)
     else:
-        result, review = _weighted_record.verify_member_assessment(
+        budget = limit
+        game, artifacts, result = _weighted_record.replay_member(
             manifest, k, record, limit, preserve_incomplete=True)
     if record['generation_error'] is None:
         truth, execution = record['assessment']['truth'], record['assessment']['execution']
@@ -526,22 +548,10 @@ def _load_observation(manifest, k, record, limit):
         verifier_id=record['verifier_id'], k=k, p=parse_rational(record['p'], canonical=True),
         archived_truth=truth, archived_execution=execution, screen_status=record['screen']['status'],
         candidate_gap=record['screen'].get('candidate_gap'),
-        replay_execution=None if review is None else ExecutionStatus(review['execution']),
+        replay_execution=None if limit is None else (execution if result is None else result.execution),
         replay_issues=() if result is None else result.issues,
     )
-    if result is None or result.execution != ExecutionStatus.COMPLETED:
-        return occurrence, None
-    fact = VerifiedFact(
-        run_id=manifest['run_id'], member_id=record['member_id'], claim_id=result.claim_id,
-        verifier_id=result.game_id, truth=result.truth, execution=result.execution,
-        local_value=_replayed_scalar(review['local_value']),
-        quantum_lower=_replayed_scalar(review['quantum_lower']),
-        quantum_upper=_replayed_scalar(review['quantum_upper']),
-        certified_gap_lower=_replayed_scalar(review['certified_gap_lower']),
-        verified_evidence=result.verified_evidence, numerical_hints=result.numerical_hints,
-        derivation=result.derivation,
-    )
-    return occurrence, fact
+    return WeightedMember(occurrence, game, _weighted_record._CLAIM, artifacts, result, budget)
 
 
 def _read_member(directory, manifest, k, limit):
@@ -573,6 +583,33 @@ def load_ledger(
     archives. Exceeding it rejects the request before opening a member file;
     it does not truncate evidence or produce a partial resolution.
     """
+    runs, members = _open_archives(paths, replay, budget, max_members)
+    occurrences, facts = [], []
+    for member in members:
+        occurrences.append(member.occurrence)
+        fact = member.fact()
+        if fact is not None:
+            facts.append(fact)
+    return Ledger(runs, tuple(occurrences), tuple(facts), join_occurrences(occurrences, facts, runs))
+
+
+def load_weighted_members(
+    paths: Iterable[str | PathLike[str]] | str | PathLike[str],
+    *, budget: VerificationBudget | None = None, max_members: int | None = None,
+) -> tuple[tuple[RunArchive, ...], tuple[WeightedMember, ...]]:
+    """Replay the same archives as load_ledger, retaining raw evidence for each member.
+
+    Runs are ordered by run ID and members within each run by increasing grid index.
+    Each budget intersects the archived and caller limits. A generation failure
+    retains its occurrence with no artifacts or assessment. For an incomplete
+    replay, inspect assessment.execution and issues before using any result.
+    """
+    runs, members = _open_archives(paths, True, budget, max_members)
+    return runs, tuple(members)
+
+
+def _open_archives(paths, replay, budget, max_members):
+    """Check all prefixes before streaming members so a ledger need not retain raw data."""
     if not isinstance(replay, bool):
         raise TypeError('replay must be a Boolean')
     if budget is not None and not isinstance(budget, VerificationBudget):
@@ -592,7 +629,7 @@ def load_ledger(
             raise EvidenceError(ExecutionStatus.INVALID_EVIDENCE, f'Duplicate run_id={run_id}')
         archives[run_id] = (directory, manifest)
 
-    runs, occurrences, facts = [], [], []
+    runs = []
     for run_id, (directory, manifest) in sorted(archives.items()):
         try:
             count = _member_count(directory / 'members', manifest['steps'])
@@ -604,12 +641,11 @@ def load_ledger(
         raise EvidenceError(ExecutionStatus.BUDGET_EXCEEDED,
                             f'{total} recorded members exceed max_members={max_members}')
 
-    for run in runs:
-        directory, manifest = archives[run.run_id]
-        limit = replay_budget(manifest, budget) if replay else None
-        for k in range(run.member_count):
-            occurrence, fact = _read_member(directory, manifest, k, limit)
-            occurrences.append(occurrence)
-            if fact is not None:
-                facts.append(fact)
-    return Ledger(tuple(runs), tuple(occurrences), tuple(facts), join_occurrences(occurrences, facts, runs))
+    def members():
+        for run in runs:
+            directory, manifest = archives[run.run_id]
+            limit = replay_budget(manifest, budget) if replay else None
+            for k in range(run.member_count):
+                yield _read_member(directory, manifest, k, limit)
+
+    return tuple(runs), members()
