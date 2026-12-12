@@ -16,6 +16,7 @@ from .structure import SourceNetwork
 
 RGB4_NETWORK = SourceNetwork(3, ((1, 2), (2, 0), (0, 1)))  # alpha=BC, beta=CA, gamma=AB
 RGB4_SCENARIO = Scenario((1, 1, 1), (4, 4, 4))
+RGB4_EVENTS = ((2, 2, 2), (1, 3, 0), (0, 1, 3), (3, 0, 1))
 # Local ket factors: A=(beta,gamma), B=(gamma,alpha), C=(alpha,beta).
 _LOCAL_SOURCES = ((1, 2), (2, 0), (0, 1))
 # Each row is a measurement ket times 13, in local basis 00,01,10,11.
@@ -64,6 +65,23 @@ def rgb4_dephased_strategy() -> ClassicalNetworkStrategy:
         RGB4_NETWORK, RGB4_SCENARIO, (fair,) * 3, tuple(map(response_rule, range(3))))
 
 
+def has_fair_token_law(behavior: RationalBehavior) -> bool:
+    """Match all 27 coarse probabilities, including the zero sectors."""
+    if behavior.scenario != RGB4_SCENARIO:
+        return False
+    counts = (0, 1, 1, 2)
+    coarse = defaultdict(Fraction)
+    for event, p in zip(behavior.scenario.outputs, behavior.probabilities, strict=True):
+        coarse[tuple(counts[a] for a in event)] += p
+    expected = {event: Fraction(1, 8) for event in permutations((0, 1, 2))}
+    expected[(1, 1, 1)] = Fraction(1, 4)
+    return all(p == expected.get(event, 0) for event, p in coarse.items())
+
+
+def _fine_probabilities(behavior):
+    return tuple(behavior.probabilities[RGB4_SCENARIO.output_index(event)] for event in RGB4_EVENTS)
+
+
 def rgb4_token_counting_margin(network: SourceNetwork, behavior: RationalBehavior) -> Fraction:
     """Return 1/8 minus P(1_1,1_1,1_1) and the cyclic sum of P(1_0,2,0).
 
@@ -79,15 +97,7 @@ def rgb4_token_counting_margin(network: SourceNetwork, behavior: RationalBehavio
     if behavior.scenario != RGB4_SCENARIO:
         raise ValueError("RGB4 comparison requires three parties, no inputs and four outcomes each")
 
-    counts = (0, 1, 1, 2)
-    coarse = defaultdict(Fraction)
-    for event, p in zip(behavior.scenario.outputs, behavior.probabilities, strict=True):
-        coarse[tuple(counts[a] for a in event)] += p
-    expected = {event: Fraction(1, 8) for event in permutations((0, 1, 2))}
-    expected[(1, 1, 1)] = Fraction(1, 4)
-    if any(p != expected.get(event, 0) for event, p in coarse.items()):
+    if not has_fair_token_law(behavior):
         raise ValueError("RGB4 comparison requires the exact fair-token coarse law")
 
-    events = ((2, 2, 2), (1, 3, 0), (0, 1, 3), (3, 0, 1))
-    return Fraction(1, 8) - sum(behavior.probabilities[RGB4_SCENARIO.output_index(event)]
-                                for event in events)
+    return Fraction(1, 8) - sum(_fine_probabilities(behavior))

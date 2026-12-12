@@ -1,8 +1,10 @@
 """Versioned exact behavior/resource compatibility task documents."""
+from hashlib import sha256
 import json
 from pathlib import Path
 
 from .compatibility_tasks import NetworkCompatibilityTask
+from .identity import canonical_json
 from .json_file import read_json
 from .resource_serialization import resource_from_dict, resource_to_dict
 
@@ -15,6 +17,12 @@ def compatibility_to_dict(task):
         raise TypeError("Expected NetworkCompatibilityTask")
     return {"schema": SCHEMA, "behavior": behavior_to_dict(task.behavior),
             "resource": resource_to_dict(task.resource)}
+
+
+def compatibility_id(task):
+    """Bind the full exact table and resource contract, including source and port order."""
+    document = canonical_json(compatibility_to_dict(task))
+    return SCHEMA + ":" + sha256(document.encode("utf-8")).hexdigest()
 
 
 def compatibility_from_dict(data, *, max_entries=1_000_000, max_scalar_bits=4096, max_scalar_chars=8192):

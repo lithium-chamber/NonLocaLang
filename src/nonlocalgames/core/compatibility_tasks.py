@@ -31,8 +31,8 @@ class NetworkCompatibilityTask:
         if dimensions is not None and len(dimensions) != self.behavior.scenario.parties:
             raise ValueError("Dimension bounds and behavior have different parties")
 
-    def capabilities(self):
-        """List applicable checks, without invoking any optimization backend."""
+    def _structural_methods(self):
+        """Identify eligible interfaces before any arithmetic on the table."""
         graph, scenario = self.resource.network, self.behavior.scenario
         methods = ["source_independence"]
         edges = {frozenset(edge) for edge in graph.sources}
@@ -47,11 +47,23 @@ class NetworkCompatibilityTask:
                 methods.append("bilocal_chain")
             if triangle:
                 methods.append("spiral")
+                from ..networks.rgb4 import RGB4_SCENARIO
+                if scenario == RGB4_SCENARIO:
+                    methods.append("rgb4_token_counting")
         return tuple(methods)
+
+    def capabilities(self):
+        """List applicable checks, including any exact distributional premises."""
+        methods = self._structural_methods()
+        if "rgb4_token_counting" in methods:
+            from ..networks.rgb4 import has_fair_token_law
+            if not has_fair_token_law(self.behavior):
+                return tuple(m for m in methods if m != "rgb4_token_counting")
+        return methods
 
     def check(self, *, method, **options):
         """Apply a check with its explicit scope; no automatic fallback is chosen."""
-        if method not in self.capabilities():
+        if method not in self._structural_methods():
             raise NotImplementedError(f"Check {method!r} is not applicable to this resource; "
                                       f"available checks: {self.capabilities()}")
         graph = self.resource.network
@@ -64,5 +76,10 @@ class NetworkCompatibilityTask:
         if method == "bilocal_chain":
             from ..networks.membership import reconstruct_bilocal_chain
             return reconstruct_bilocal_chain(graph, self.behavior, **options)
-        from ..networks.inflation import triangle_spiral
-        return triangle_spiral(graph, self.behavior, **options)
+        if method == "rgb4_token_counting":
+            from ..networks.rgb4_certificate import check_rgb4_token_counting
+            return check_rgb4_token_counting(self, **options)
+        if method == "spiral":
+            from ..networks.inflation import triangle_spiral
+            return triangle_spiral(graph, self.behavior, **options)
+        raise NotImplementedError(f"No compatibility checker for {method!r}")
