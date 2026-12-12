@@ -75,6 +75,7 @@ probabilities and payoffs require explicit conversion, so rounding is never hidd
 | [Shared sign calibration](docs/fermion-reference.md#independent-replay-of-a-saved-calibration) | Fixed balanced strategies across five routes | Independent verification of shared witnesses and exact row or parity contradictions |
 | [Hidden classical wirings](docs/wiring.md) | Independent kept/sent preparations and one shared response strategy across routes | Exact constructive compatibility and local marginal contradictions |
 | [Split-Bell preparation controls](docs/split-bell-preparations.md) | Two provers receive a hidden Bell input and an auxiliary pair | Exact transcripts and case-by-case checks of resource independence |
+| [Trusted identifiability](docs/identifiability.md) | A target observable and calibrated effects on one unknown state | Exact recovery coefficients or two indistinguishable states with different target values |
 | Local optimizer | Any party count; bounded enumeration | Exact optimum and deterministic witness |
 | Nonsignalling LP | Any party count, including promised questions | Numerical solve; optional exact rational primal/dual certification |
 | NPA `1`, `1+AB` | Bipartite, arbitrary finite alphabets | Numerical outer-relaxation optimum |

@@ -121,3 +121,42 @@ implementation of the full paper. To run the regression checks:
 ```sh
 python -m pytest -q tests/protocols/interactive/test_type2_diagnostics.py
 ```
+
+## Decide recovery without supplying the state
+
+The [trusted identifiability checker](identifiability.md) can derive a
+recovery formula or generate two indistinguishable density matrices from
+the measurement effects alone. The four basis pairs give 64 observations.
+With calibration there are six pairs and 96 observations. Each table
+is flattened in Alice row, Bob column order and the settings follow
+`zz, hh, zh, hz, parity_x, parity_y`.
+
+```python
+from fractions import Fraction as F
+from nonlocalgames.identifiability import decide_identifiability, verify_identifiability
+from nonlocalgames.protocols.interactive.type2_diagnostics import (
+    diagnose_type2, type2_ambiguity_pair, type2_readout_task,
+)
+
+partial = type2_readout_task(1, 0)
+pair = decide_identifiability(partial)
+assert not pair.identifiable
+assert verify_identifiability(partial, pair.certificate) == pair
+assert len(pair.common_probabilities) == 64
+assert pair.target_values[0] != pair.target_values[1]
+
+full = type2_readout_task(1, 0, calibrated=True)
+solution = decide_identifiability(full)
+assert solution.identifiable
+state = type2_ambiguity_pair(1, 0)[0]
+r = diagnose_type2(state, mask=1, parity=0).readouts
+tables = (r.zz, r.hh, r.zh, r.hz, r.parity_x, r.parity_y)
+cells = tuple(p for table in tables for row in table for p in row)
+assert solution.certificate.recover(cells) == F(7, 10)
+```
+
+For all three nonzero masks and both target parities the uncalibrated
+settings admit a pair with overlaps 1/32 and 3/32. These pairs need not
+produce the same tables as the earlier 7/10 and 4/5 example. The positive
+certificate in the calibrated case proves one operator identity that
+works for every state. Its coefficients need not be unique.

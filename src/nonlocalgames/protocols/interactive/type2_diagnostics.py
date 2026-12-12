@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 from fractions import Fraction
 
+from ...identifiability import ReadoutTask
 from ...quantum.exact import ExactBudget, ExactBudgetExceeded, RationalMatrix
+from ...quantum.exact.algebra import kron
 from ...quantum.exact.budgets import coerce_budget
 from ...quantum.exact.scalars import exact_scalar
 from .model import (
@@ -131,18 +133,50 @@ def _fiber_effect(pair, sign, y_axis, budget):
     return RationalMatrix(real, imag, budget=budget)
 
 
-def _readout_program(state, mask, budget):
+def _readout_bases(mask, budget, *, calibrated):
     z = tuple(RationalMatrix(tuple(tuple(int(i == j == k) for j in _LABELS)
                                    for i in _LABELS), budget=budget) for k in _LABELS)
     # H tensor H has (k,x) entry (-1)^(k dot x)/2. Its row projector is rational.
     h = tuple(RationalMatrix(tuple(tuple(Fraction((-1)**((k & (i ^ j)).bit_count()), 4)
                                          for j in _LABELS) for i in _LABELS), budget=budget)
               for k in _LABELS)
+    if not calibrated:
+        return z, h
     # Projectively read BOTH parity sectors; the secret outcome t is not needed.
     pairs = tuple(_sector(mask, bit) for bit in (0, 1))
     px, py = (tuple(_fiber_effect(pair, sign, y_axis, budget)
                     for pair in pairs for sign in (1, -1)) for y_axis in (False, True))
-    bases = (z, h, px, py)
+    return z, h, px, py
+
+
+def type2_readout_task(mask: int, parity: int, *, calibrated: bool = False,
+                       budget: ExactBudget = ExactBudget()) -> ReadoutTask:
+    """Ask whether trusted Type 2 cell probabilities determine the target overlap.
+
+    Use conditional tables ZZ, HH, ZH, HZ, optionally followed by parity-X
+    and parity-Y. Within a table Alice's answer indexes rows and Bob's indexes
+    columns. Each effect acts in Bob ⊗ Alice order, without a setting prior.
+    The private parity selects the target projector only.
+    """
+    _sector(mask, parity)
+    if type(calibrated) is not bool:
+        raise TypeError("calibrated must be a boolean")
+    b = _state_budget(budget)
+    settings = _SETTINGS if calibrated else _SETTINGS[:4]
+    cells = 16 * len(settings)
+    if cells > b.max_events:
+        raise ExactBudgetExceeded("Type 2 readout cells exceed max_events")
+    if (1 + cells) * 16**2 > b.max_matrix_entries:
+        raise ExactBudgetExceeded("Type 2 target and effects exceed max_matrix_entries")
+    target = type2_preparation(mask, parity, budget=b)
+    bases = _readout_bases(mask, b, calibrated=calibrated)
+    effects = tuple(kron(bob, alice, budget=b) for x, y in settings
+                    for alice in bases[x] for bob in bases[y])
+    return ReadoutTask(target, effects)
+
+
+def _readout_program(state, mask, budget):
+    bases = _readout_bases(mask, budget, calibrated=True)
     alice = tuple(FirstMove(q, tuple((KrausTerm(1, effect),) for effect in effects))
                   for q, effects in enumerate(bases))
     bob = tuple(BobMove(q, effects) for q, effects in enumerate(bases))

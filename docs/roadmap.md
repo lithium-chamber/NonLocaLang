@@ -75,6 +75,11 @@ Perfect-strategy attainment is different from a supremum equal to one.
 Pseudo-telepathy additionally requires that the classical value is below one.
 Numerical optimizer uniqueness is not a self-testing proof. Self-testing claims
 need a specified target, extraction equivalence, resource model, and proof.
+With [trusted readouts](identifiability.md), a different question admits
+an exact decision. The measurement effects determine a target expectation
+on every density matrix precisely when their span together with the identity
+contains the target. The [two-bit controls](type2-diagnostics.md#decide-recovery-without-supplying-the-state)
+exercise both certificate types.
 
 The initial claim engine covers the unrestricted standard resource inclusion
 chain. More restrictive resource contracts remain available to the analysis
