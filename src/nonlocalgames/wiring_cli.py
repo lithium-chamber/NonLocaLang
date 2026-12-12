@@ -9,7 +9,9 @@ from .core.json_file import read_json
 from .core.scalar_wire import scalar_string
 from .protocols.classical_wire import classical_from_dict, classical_to_dict
 from .protocols.compatibility import RESOURCE, assess_wiring, wiring_assessment_to_dict
-from .protocols.cycle_parity import cycle_parity_quarter_strategy, cycle_parity_target
+from .protocols.cycle_parity import (
+    cycle_parity_biased_strategy, cycle_parity_quarter_strategy, cycle_parity_target,
+)
 from .protocols.examples import bit_exchange_strategy, bit_exchange_target, inconsistent_alice_target
 from .protocols.serialization import target_from_dict, target_to_dict
 from .protocols.wiring_parity import verify_wiring_parity
@@ -23,10 +25,15 @@ def _read(path, size):
 
 
 def _example(args):
+    if args.mark_probability is not None and args.name != "cycle-parity-biased-strategy":
+        raise ValueError("--mark-probability applies only to the biased cycle strategy")
     if args.name == "cycle-parity":
         return target_to_dict(cycle_parity_target(0 if args.error is None else args.error))
     if args.error is not None:
         raise ValueError("--error applies only to the cycle-parity target")
+    if args.name == "cycle-parity-biased-strategy":
+        p = "2/5" if args.mark_probability is None else args.mark_probability
+        return classical_to_dict(cycle_parity_biased_strategy(p))
     if args.name == "cycle-parity-quarter-strategy":
         return classical_to_dict(cycle_parity_quarter_strategy())
     if args.name == "bit-exchange-strategy":
@@ -65,7 +72,9 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     example = commands.add_parser("example", help="print a portable example target or strategy")
     example.add_argument("name", choices=("bit-exchange", "bit-exchange-strategy", "inconsistent-alice",
-                                          "cycle-parity", "cycle-parity-quarter-strategy"))
+                                          "cycle-parity", "cycle-parity-quarter-strategy",
+                                          "cycle-parity-biased-strategy"))
+    example.add_argument("--mark-probability", help="clockwise probability for the biased strategy (default 2/5)")
     example.add_argument("--error", help="exact wrong-parity probability for cycle-parity (default 0)")
     check = commands.add_parser("check", help="assess joint compatibility across all routes")
     check.add_argument("target", type=Path)
@@ -75,6 +84,8 @@ def main(argv=None):
     boundary = commands.add_parser(
         "cycle-boundary", help="check the independent-source obstruction at five equal errors of 1/5")
     boundary.add_argument("target", type=Path)
+    boundary.add_argument("--robust", action="store_true",
+                          help="use the quantitative bound on the worst of five possibly unequal errors")
     boundary.add_argument("--max-file-bytes", type=int, default=8_000_000)
     parity = commands.add_parser(
         "parity", help="search for or verify a binary wiring parity obstruction",
@@ -99,7 +110,10 @@ def main(argv=None):
         else:
             target = target_from_dict(_read(args.target, args.max_file_bytes),
                                       max_bytes=args.max_file_bytes)
-            if args.command == "cycle-boundary":
+            if args.command == "cycle-boundary" and args.robust:
+                from .protocols.cycle_robust import check_cycle_radius
+                record = check_cycle_radius(target)
+            elif args.command == "cycle-boundary":
                 from .protocols.cycle_boundary import check_cycle_boundary
                 record = check_cycle_boundary(target)
             else:

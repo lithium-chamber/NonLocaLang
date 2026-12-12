@@ -91,6 +91,53 @@ probabilities. Choosing components independently at each laboratory gives
 different data. A single component already achieves average success 4/5
 over uniform routes, so testing only that average would miss the separation.
 
+## A quantitative gap for the worst route
+
+Let $e_*$ be the smallest possible maximum failure probability across the
+five tests, using finite independent classical sources with arbitrary real
+probabilities. The [quantitative argument](../report/sections/cycles/radius.tex)
+gives
+
+$$
+1/5+10^{-9}<e_*\le\sqrt{5}-2.
+$$
+
+The lower bound permits unequal error rates. At each site one can reduce
+the support to at most four atoms without increasing any rate. A deletion
+argument then removes triples with multiple failures at small cost and
+restores the pointwise premise of the rectangle argument. The
+[arithmetic checker](../src/nonlocalgames/protocols/cycle_robust.py)
+checks the loss estimates and 2,244 retained boxes. The independent integer
+test checks the same boxes after clearing denominators. The radius bounds
+true probabilities and provides no finite-sample confidence level.
+
+```sh
+nonlocalgames wiring example cycle-parity --error 200000001/1000000000 > output/wiring/near.json
+nonlocalgames wiring cycle-boundary output/wiring/near.json --robust
+```
+
+This target is still excluded. The robust rule returns `unknown` as soon
+as one rate exceeds the certified threshold. The generic parity test
+can still apply if other rates are small.
+
+For the constructive side, bias the clockwise mark to probability $p$
+and condition Alice's correction coin on her mark. A rational
+$(3-\sqrt{5})/2\le p\le1/2$ gives the full target $P_{p(1-p)}$.
+The exact strategy can be exported and scored independently.
+
+```sh
+nonlocalgames wiring example cycle-parity --error 273/1156 > output/wiring/biased.json
+nonlocalgames wiring example cycle-parity-biased-strategy --mark-probability 13/34 \
+    > output/wiring/biased-strategy.json
+nonlocalgames wiring check output/wiring/biased.json --strategy output/wiring/biased-strategy.json
+```
+
+The default $p=2/5$ gives $6/25$. Rational parameters decreasing toward the
+irrational endpoint yield errors approaching $\sqrt{5}-2$ from above.
+All generated probabilities must fit the configured scalar limits. The
+optimal worst-route error and the full set of attainable symmetric laws
+remain open in this analysis.
+
 ## A joint realization at one quarter
 
 ```sh

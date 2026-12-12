@@ -127,6 +127,9 @@ every equal-view marginal agrees.
 At [five equal errors of one fifth](wiring-parity.md#what-happens-at-one-fifth),
 independence excludes the target even though a uniform external mixture
 of five feasible strategies matches all of its probabilities.
+The [worst-route analysis](wiring-parity.md#a-quantitative-gap-for-the-worst-route)
+excludes a neighborhood by support reduction and gives a family of exact
+biased-source witnesses. The two bounds leave a quantitative gap.
 A [fixed six-mode reference](fermion-reference.md) evaluates the graded
 route action and algebraic measurements of the specified strategy.
 [Calibration replay](fermion-reference.md#independent-replay-of-a-saved-calibration)
